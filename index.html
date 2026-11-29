@@ -144,7 +144,6 @@ input.url{min-width:0}
 .gstep .num{flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:800; display:grid; place-items:center; margin-top:9px}
 .gstep > div:not(.form-row){display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0}
 a.alt{color:var(--accent); font-weight:700}
-.handmatig summary{cursor:pointer; padding:4px 0}
 .hps{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; overflow:hidden}
 .hp{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:12px 14px; border-top:1px solid var(--line); background:var(--surface)}
 .hp:first-child{border-top:0}
@@ -250,7 +249,7 @@ const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const S = {
   lists:new Map(), view:'home', listId:null,
   newList:false, rename:false, bulk:false, editWord:null, wordFilter:'alle', confirm:null,
-  setup:{sel:new Set(), filter:'alle', max:0}, quiz:null, msg:null, pendingImport:null, pending:null
+  setup:{sel:new Set(), filter:'alle', max:0}, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
 };
 
 const mkId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
@@ -335,9 +334,18 @@ function load(){
   // Vraag de browser om de gegevens niet zelf op te ruimen.
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 }
+// Opslaan. Is de opslag vol, dan ruimt de app eerst oude herstelpunten op; je lijsten gaan altijd voor.
 function save(){
-  try{ localStorage.setItem(LS, JSON.stringify(sortedLists())); }
-  catch(e){ S.msg = {t:'Opslaan op dit apparaat lukt niet. Gebruik je een privévenster?', err:true}; render(); }
+  const json = JSON.stringify(sortedLists());
+  for(;;){
+    try{ localStorage.setItem(LS, json); return true; }
+    catch(e){
+      const hp = herstelpunten();
+      if(!hp.length){ toast('Opslaan op dit apparaat lukt niet. De opslag is vol, of je gebruikt een privévenster. Maak een back-up en verwijder een lijst die je niet meer gebruikt.', true); setTimeout(() => render(), 0); return false; }
+      hp.pop();
+      try{ if(hp.length) localStorage.setItem(LS_HP, JSON.stringify(hp)); else localStorage.removeItem(LS_HP); }catch(e2){ try{ localStorage.removeItem(LS_HP); }catch(e3){} }
+    }
+  }
 }
 function saveSettings(){ try{ localStorage.setItem(LS_SET, JSON.stringify(SET)); }catch(e){} }
 function lastBackup(){ try{ return localStorage.getItem(LS_BACKUP); }catch(e){ return null; } }
@@ -357,8 +365,10 @@ function maakHerstelpunt(reden){
   const hp = herstelpunten(), data = snapshot();
   if(hp[0] && JSON.stringify(hp[0].data.lijsten) === JSON.stringify(data.lijsten)) return; // niets veranderd
   hp.unshift({id:mkId(), reden, data});
-  try{ localStorage.setItem(LS_HP, JSON.stringify(hp.slice(0, HP_MAX))); }
-  catch(e){ try{ localStorage.setItem(LS_HP, JSON.stringify(hp.slice(0, 3))); }catch(e2){} }
+  // Past het niet, bewaar dan minder herstelpunten (de nieuwste blijven).
+  for(let n = Math.min(hp.length, HP_MAX); n > 0; n--){
+    try{ localStorage.setItem(LS_HP, JSON.stringify(hp.slice(0, n))); return; }catch(e){}
+  }
 }
 // Eén keer per dag vanzelf een herstelpunt, als er iets veranderd is.
 function dagelijksHerstelpunt(){
@@ -451,12 +461,9 @@ function addLink(listId, wordId, text, label){
   save();
   return {ok:true, t:'Gebaar gekoppeld aan "' + w.w + '".'};
 }
-async function readClipboard(){
-  try{ return await navigator.clipboard.readText(); }catch(e){ return null; }
-}
 // Onthoudt voor welk woord je aan het zoeken bent, ook als de iPad de app tussendoor herlaadt.
 function setPending(p){
-  S.pending = p; S.koppelFb = null; S.koppelZelf = false;
+  S.pending = p; S.koppelFb = null;
   try{ if(p) localStorage.setItem(LS_KOPPEL, JSON.stringify({...p, t:Date.now()})); else localStorage.removeItem(LS_KOPPEL); }catch(e){}
 }
 // Laat het resultaat van koppelen goed in beeld zien (melding bovenin en in de balk).
@@ -665,8 +672,8 @@ function viewList(){
   h += `<section class="panel"><h2>Beheer</h2>
     <div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><b>Doet mee</b><p class="muted small">Lijsten die meedoen, staan klaar bij Oefenen en tellen mee voor Pip. Zet een lijst uit als je hem even niet oefent.</p></div>
     <button class="switch" role="switch" aria-checked="${l.actief}" data-a="toggle-actief" aria-label="Lijst doet mee"><span></span></button></div>`;
-  if(S.confirm === 'reset') h += `<div class="confirm"><span>Voortgang van alle woorden in deze lijst op nul zetten?</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, op nul zetten</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
-  else if(S.confirm === 'list') h += `<div class="confirm"><span>De lijst "${esc(l.name)}" en ${plural(l.words.length,'woord','woorden')} verwijderen? Dit kan niet ongedaan worden.</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, verwijderen</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
+  if(S.confirm === 'reset') h += `<div class="confirm"><span>Voortgang van alle woorden in deze lijst op nul zetten? De app maakt eerst een herstelpunt, zodat je dit via Terugzetten ongedaan kunt maken.</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, op nul zetten</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
+  else if(S.confirm === 'list') h += `<div class="confirm"><span>De lijst "${esc(l.name)}" en ${plural(l.words.length,'woord','woorden')} verwijderen? Via Terugzetten kun je dit nog ongedaan maken.</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, verwijderen</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
   else h += `<div class="row">${l.words.length ? '<button class="btn" data-a="ask-reset">Voortgang op nul zetten</button>' : ''}<button class="btn danger" data-a="ask-list">Lijst verwijderen</button></div>`;
   h += `</section>`;
   return h;
@@ -753,7 +760,7 @@ function viewQuiz(){
   while(q.queue.length && !findWord(q.queue[0])){ q.queue.shift(); q.total = Math.max(q.done, q.total - 1); }
   if(!q.queue.length){ S.view = 'done'; return viewDone(); }
   const it = q.queue[0], w = findWord(it), l = S.lists.get(it.l);
-  const key = it.l + ':' + it.w, again = q.missed.has(key);
+  const key = JSON.stringify([it.l, it.w]), again = q.missed.has(key);
   const pct = q.total ? (q.done / q.total * 100) : 0;
   return `<div class="quiz"><div class="row between"><button class="btn ghost" data-a="stop">Stoppen</button>
     <span class="muted small" style="font-variant-numeric:tabular-nums">${q.done} van ${q.total} gekend · nog ${q.queue.length}</span></div>
@@ -769,11 +776,11 @@ function viewQuiz(){
       ${w.links.length > 1 ? `<p class="muted small">Andere gebaren: ${w.links.filter(k => k !== mijnLink(w)).map(k => ext(k.url, 'alt', esc(linkLabel(w, k)))).join(' · ')}</p>` : ''}
     </div>
     <div class="answer"><button class="btn no" data-a="no">Weet ik niet</button><button class="btn yes" data-a="yes">Weet ik</button></div>
-    <p class="keys">Toetsen: <kbd>←</kbd> weet ik niet · <kbd>→</kbd> weet ik${w.g ? ' · <kbd>spatie</kbd> toon gebaar' : ''}</p></div>`;
+    <p class="keys">Toetsen: <kbd>←</kbd> weet ik niet · <kbd>→</kbd> weet ik${w.g ? ' · <kbd>spatie</kbd> toon mijn uitleg' : ''}</p></div>`;
 }
 function viewDone(){
   const q = S.quiz;
-  const missed = [...q.missed.entries()].map(([k, n]) => { const [l, w] = k.split(':'); return {it:{l, w}, n}; }).filter(x => findWord(x.it));
+  const missed = [...q.missed.values()].filter(x => findWord(x.it));
   const finished = !q.queue.length;
   const ratio = q.total ? q.firstTry / q.total : 0;
   let pm = 'blij', pt;
@@ -818,10 +825,10 @@ function answer(known){
   // Dagen op rij: na DAG_MIN kaarten telt vandaag mee.
   const vk = dkey(Date.now()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
   if(DAGEN[vk] === DAG_MIN){ const st = streak(); q.streakNu = st.n; toast(st.n > 1 ? 'Vandaag telt mee: ' + st.n + ' dagen op rij!' : 'Vandaag telt mee! Je reeks is begonnen.'); }
-  const key = it.l + ':' + it.w;
+  const key = JSON.stringify([it.l, it.w]);
   if(known){ q.done++; if(!q.missed.has(key)) q.firstTry++; }
   else {
-    q.missed.set(key, (q.missed.get(key) || 0) + 1);
+    const m = q.missed.get(key); if(m) m.n++; else q.missed.set(key, {it, n:1});
     // Niet geweten: een paar kaarten later komt het woord terug.
     const pos = Math.min(q.queue.length, 2 + Math.floor(Math.random() * 3));
     q.queue.splice(pos, 0, it);
@@ -880,30 +887,12 @@ $app.addEventListener('click', e => {
     case 'bulk': S.bulk = !S.bulk; render({focus: S.bulk ? 'bk-text' : 'nw-woord'}); return;
     case 'wfilter': S.wordFilter = v; break;
     case 'edit': if(S.editWord && S.editWord !== id) saveWordFields(S.editWord); S.editWord = id; S.confirm = null; break;
-    case 'edit-cancel': S.editWord = null; break;
-    case 'edit-done': saveWordFields(S.editWord); S.editWord = null; setPending(null); break;
+    case 'edit-done': if(!saveWordFields(S.editWord)) return; S.editWord = null; setPending(null); break;
     case 'zoek': // de link opent zelf het Gebarencentrum; de app zet de koppelbalk klaar voor als je terugkomt
       setPending({l:b.dataset.l || S.listId, w:id});
       if(S.view === 'list'){ if(S.editWord && S.editWord !== id) saveWordFields(S.editWord); S.editWord = id; S.confirm = null; }
       setTimeout(() => render(), 0); return;
     case 'koppel-stop': setPending(null); break;
-    case 'koppel-zelf': S.koppelZelf = true; S.koppelFb = null; render({focus:'kb-url'}); return;
-    case 'koppel': case 'paste': {
-      const target = a === 'koppel' ? S.pending : {l:S.listId, w:id};
-      if(!target) break;
-      const labEl = a === 'paste' ? document.getElementById('lk-lab-' + id) : null;
-      readClipboard().then(t => {
-        if(t === null || t === ''){
-          // Geen toegang tot het klembord: laat de gebruiker zelf plakken in de balk.
-          setPending(target);
-          S.koppelZelf = true;
-          S.koppelFb = {err:true, t: t === '' ? 'Je klembord is leeg. Kopieer eerst de link bij het Gebarencentrum.' : 'Je iPad gaf het klembord niet vrij. Houd je vinger in het vak hieronder en kies Plak.'};
-          render({focus:'kb-url'}); return;
-        }
-        linkResult(target, addLink(target.l, target.w, t, labEl ? labEl.value : ''), labEl ? [labEl.id] : []);
-      });
-      return;
-    }
     case 'mijn': case 'del-link': {
       const w = l && l.words.find(x => x.id === S.editWord); if(!w) break;
       if(a === 'mijn') w.mijn = id;
@@ -916,7 +905,7 @@ $app.addEventListener('click', e => {
     case 'confirm-no': S.confirm = null; break;
     case 'confirm-yes': {
       if(!l) break;
-      if(S.confirm === 'reset'){ for(const w of l.words){ w.goed = 0; w.fout = 0; w.reeks = 0; w.laatst = null; } save(); S.msg = {t:'De voortgang van deze lijst staat weer op nul.'}; }
+      if(S.confirm === 'reset'){ maakHerstelpunt('Voor op nul zetten van "' + l.name + '"'); for(const w of l.words){ w.goed = 0; w.fout = 0; w.reeks = 0; w.laatst = null; } save(); S.msg = {t:'De voortgang van deze lijst staat weer op nul.'}; }
       else if(S.confirm === 'list'){ maakHerstelpunt('Voor verwijderen van "' + l.name + '"'); S.lists.delete(l.id); save(); S.setup.sel.delete(l.id); S.view = 'home'; S.msg = {t:'Lijst verwijderd.'}; }
       else if(S.confirm && S.confirm.startsWith('word:')){ const wid = S.confirm.slice(5); l.words = l.words.filter(w => w.id !== wid); save(); }
       S.confirm = null; break;
@@ -934,7 +923,7 @@ $app.addEventListener('click', e => {
     case 'no': answer(false); return;
     case 'stop': S.view = 'done'; break;
     case 'again': S.view = 'setup'; S.quiz = null; break;
-    case 'again-missed': { const items = [...S.quiz.missed.keys()].map(k => { const [ll, w] = k.split(':'); return {l:ll, w}; }).filter(findWord); startQuiz(items); return; }
+    case 'again-missed': { const items = [...S.quiz.missed.values()].map(x => x.it).filter(findWord); startQuiz(items); return; }
   }
   render();
 });
@@ -986,17 +975,23 @@ $app.addEventListener('submit', e => {
   }
   if(f.id === 'f-edit'){
     const wid = f.dataset.id, w = l.words.find(x => x.id === wid); if(!w) return;
-    saveWordFields(wid); S.editWord = null; setPending(null); render(); return;
+    if(!saveWordFields(wid)) return; S.editWord = null; setPending(null); render(); return;
   }
 });
 
 // Woord en eigen uitleg worden bewaard zodra je het vak verlaat.
+// Geeft false terug als het woord leeg is of al in de lijst staat (dan blijft het oude woord staan).
 function saveWordFields(wid){
-  const l = S.lists.get(S.listId), w = l && l.words.find(x => x.id === wid); if(!w) return;
+  const l = S.lists.get(S.listId), w = l && l.words.find(x => x.id === wid); if(!w) return true;
   const we = document.getElementById('ew-' + wid), ge = document.getElementById('eg-' + wid);
-  if(!we || !ge) return;
+  if(!we || !ge) return true;
   const nw = we.value.trim(), ng = ge.value.trim();
-  if(nw && (nw !== w.w || ng !== w.g)){ w.w = nw; w.g = ng; save(); }
+  if(!nw){ we.value = w.w; toast('Een woord mag niet leeg zijn. Het oude woord is teruggezet.', true); render(); return false; }
+  if(nw.toLowerCase() !== w.w.toLowerCase() && l.words.some(x => x !== w && x.w.trim().toLowerCase() === nw.toLowerCase())){
+    we.value = w.w; toast('"' + nw + '" staat al in deze lijst. Het oude woord is teruggezet.', true); render(); return false;
+  }
+  if(nw !== w.w || ng !== w.g){ w.w = nw; w.g = ng; save(); }
+  return true;
 }
 $app.addEventListener('change', e => {
   const el = e.target;
@@ -1011,11 +1006,14 @@ $app.addEventListener('change', e => {
 $app.addEventListener('input', e => {
   const el = e.target;
   if(!el.dataset || !el.dataset.autosave) return;
-  if(/https:\/\/\S+/i.test(el.value) && el.form) setTimeout(() => el.form && el.form.requestSubmit(), 0);
+  // Alleen bij plakken (niet bij intypen, anders wordt een halve link bewaard).
+  const geplakt = !e.inputType || /^insertFrom|^insertReplacement/.test(e.inputType);
+  if(geplakt && /https:\/\/\S+/i.test(el.value) && el.form) setTimeout(() => el.form && el.form.requestSubmit(), 0);
 });
 document.addEventListener('keydown', e => {
   if(S.view !== 'quiz' || !S.quiz) return;
   const t = e.target; if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if(e.key === ' ' && t && (t.tagName === 'BUTTON' || t.tagName === 'A')) return; // spatie op een knop: laat de knop zelf reageren
   if(e.key === 'ArrowRight'){ e.preventDefault(); answer(true); }
   else if(e.key === 'ArrowLeft'){ e.preventDefault(); answer(false); }
   else if(e.key === ' '){ e.preventDefault(); if(!S.quiz.revealed){ S.quiz.revealed = true; render(); } }
