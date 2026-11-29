@@ -380,7 +380,8 @@ async function makeBackup(){
   const done = () => { try{ localStorage.setItem(LS_BACKUP, data.gemaakt); }catch(e){} toast('Back-up gemaakt: ' + name); render(); };
   try{
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file], title:'NmG Oefenen back-up'});
+      // Alleen het bestand delen: met een titel erbij bewaart de iPad die als los .txt-bestand.
+      await navigator.share({files:[file]});
       done(); return;
     }
   }catch(e){
