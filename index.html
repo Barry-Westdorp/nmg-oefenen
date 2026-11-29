@@ -231,7 +231,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-11-27';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-11-29';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -831,7 +831,7 @@ function answer(known){
 }
 function createList(name){
   const id = mkId();
-  S.lists.set(id, {id, name, created:Date.now(), words:[]});
+  S.lists.set(id, {id, name, created:Date.now(), actief:true, words:[]});
   save(); return id;
 }
 function addWords(l, items){
