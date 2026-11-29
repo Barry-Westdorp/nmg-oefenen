@@ -75,7 +75,7 @@ p{margin:0}
 .lists{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px}
 .card-btn{font:inherit; color:inherit; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:10px; min-width:0}
 .card-btn:hover{border-color:var(--accent)}
-.card-btn h3{font-size:1.15rem; overflow-wrap:anywhere}
+.card-btn h3{font-size:1.15rem; flex:1 1 auto; min-width:0; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}
 .bar{display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--surface-2)}
 .bar i{display:block; height:100%}
 .bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--warn)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)}
@@ -99,7 +99,7 @@ textarea{min-height:150px; resize:vertical}
 .word{display:flex; gap:12px; align-items:center; padding:12px 14px; border-top:1px solid var(--line); flex-wrap:wrap}
 .word:first-child{border-top:0}
 .word .txt{flex:1 1 180px; min-width:0}
-.word .txt b{font-size:1.05rem; overflow-wrap:anywhere}
+.word .txt b{font-size:1.05rem; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}
 .word .txt p{color:var(--muted); font-size:.9rem; overflow-wrap:anywhere}
 .score{font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
 .tag{font-size:.8rem; font-weight:800; border-radius:99px; padding:3px 10px; white-space:nowrap}
@@ -115,7 +115,7 @@ textarea{min-height:150px; resize:vertical}
 .progress i{display:block; height:100%; background:var(--good); transition:width .3s ease}
 .flash{flex:1; min-height:300px; background:var(--surface); border:1px solid var(--line); border-radius:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:56px 20px 28px; text-align:center; position:relative}
 .flash .from{position:absolute; top:16px; left:18px; right:18px; display:flex; justify-content:space-between; gap:8px}
-.flash .wordbig{font-family:var(--f-display); font-weight:800; font-size:clamp(2.4rem, 9vw, 5rem); line-height:1.05; overflow-wrap:anywhere; max-width:100%}
+.flash .wordbig{font-family:var(--f-display); font-weight:800; font-size:clamp(2.4rem, 9vw, 5rem); line-height:1.05; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto; max-width:100%}
 .flash .uitleg{font-size:1.15rem; max-width:34em; background:var(--accent-soft); border-radius:14px; padding:14px 18px; overflow-wrap:anywhere}
 .flash.again{border-color:var(--hand); box-shadow:0 0 0 3px color-mix(in srgb, var(--hand) 35%, transparent)}
 .answer{display:grid; grid-template-columns:1fr 1fr; gap:12px}
@@ -599,7 +599,7 @@ function listCard(l){
   else if(lc.gekend === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
   else if(lc.lastig) tag = `<span class="tag t-lastig">${lc.lastig} lastig</span>`;
   const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && lc.gekend === l.words.length ? ' groen' : ''));
-  return `<button class="card-btn${state}" data-a="open" data-id="${esc(l.id)}"><div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><h3>${esc(l.name)}</h3>${tag}</div>
+  return `<button class="card-btn${state}" data-a="open" data-id="${esc(l.id)}"><div class="row between" style="align-items:flex-start;row-gap:6px"><h3>${esc(l.name)}</h3>${tag}</div>
     ${bar(lc, l.words.length)}
     <span class="muted small">${plural(l.words.length,'woord','woorden')}${l.words.length ? ' · ' + dagenTekst(d) : ''}</span></button>`;
 }
@@ -633,7 +633,7 @@ function viewList(){
   if(S.rename){
     h += `<form class="form-row" id="f-rename"><div class="field"><label for="rn-name">Naam van de lijst</label><input type="text" id="rn-name" value="${esc(l.name)}" maxlength="80" autocomplete="off"></div><button class="btn primary" type="submit">Opslaan</button><button class="btn ghost" type="button" data-a="rename-cancel">Annuleren</button></form>`;
   } else {
-    h += `<header class="row between"><div style="min-width:0"><p class="eyebrow">Lijst</p><h1 style="overflow-wrap:anywhere">${esc(l.name)}</h1><p class="muted small">${plural(l.words.length,'woord','woorden')} · ${dagenTekst(daysSince(lastPracticed(l)))}${l.actief ? '' : ' · <b>doet niet mee</b>'}</p></div>
+    h += `<header class="row between"><div style="min-width:0"><p class="eyebrow">Lijst</p><h1 style="overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto">${esc(l.name)}</h1><p class="muted small">${plural(l.words.length,'woord','woorden')} · ${dagenTekst(daysSince(lastPracticed(l)))}${l.actief ? '' : ' · <b>doet niet mee</b>'}</p></div>
       <div class="row"><button class="btn ghost sm" data-a="rename">Naam wijzigen</button>${l.words.length ? `<button class="btn primary big" data-a="setup" data-id="${esc(l.id)}">Oefen deze lijst</button>` : ''}</div></header>`;
   }
   h += msgHtml();
