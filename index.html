@@ -246,6 +246,39 @@ a.alt{color:var(--accent); font-weight:700}
 }
 @media (hover:none){ .keys{display:none} }
 @media (prefers-reduced-motion: reduce){ .progress i{transition:none} }
+/* Volgorde en groepen */
+[data-drag]{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+[data-drag] input{-webkit-user-select:text; user-select:text}
+.pressing{transition:transform 1s ease, box-shadow 1s ease; transform:scale(.97); box-shadow:0 0 0 4px var(--accent-soft)}
+.lifted{box-shadow:0 14px 32px rgba(0,0,0,.25); border-color:var(--accent) !important; opacity:.96}
+.drop-mark{border:2px dashed var(--accent); border-radius:var(--r); background:var(--accent-soft); min-height:44px}
+.drop-in{outline:3px solid var(--accent); outline-offset:2px}
+.drop-hint{display:none}
+body.slepen .drop-hint{display:flex; align-items:center; justify-content:center; min-height:70px; border:2px dashed var(--line); border-radius:var(--r); color:var(--muted); font-size:.9rem; padding:10px; text-align:center}
+.drop-mark ~ .drop-hint, .drop-mark ~ .grp-leeg, .drop-mark ~ .ord-leeg{display:none !important}
+.grps{display:flex; flex-direction:column; gap:14px}
+.grp{display:flex; flex-direction:column; gap:10px; border:1px solid var(--line); border-radius:var(--r); padding:10px 12px 12px; background:var(--surface-2)}
+.grp-head{font:inherit; color:inherit; background:none; border:0; padding:4px; display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; cursor:pointer; text-align:left; width:100%; border-radius:10px}
+.grp-head:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
+.grp-name{font-family:var(--f-display); font-weight:800; font-size:1.2rem; overflow-wrap:break-word; min-width:0}
+.grp-head .chev{display:inline-block; transition:transform .2s; font-weight:800; color:var(--muted); width:14px}
+.grp:not(.dicht) .grp-head .chev{transform:rotate(90deg)}
+.grp-leeg, .ord-leeg{color:var(--muted); font-size:.9rem; padding:14px; border:2px dashed var(--line); border-radius:var(--r); text-align:center}
+.lists .grp-leeg, .lists .drop-hint{grid-column:1 / -1}
+.ord-list{display:flex; flex-direction:column; gap:8px; min-height:24px}
+.ord-row{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:6px 8px 6px 10px; min-height:56px}
+.ord-grps{display:flex; flex-direction:column; gap:12px}
+.ord-grp{border:1px solid var(--line); background:var(--surface-2); border-radius:var(--r); padding:10px; display:flex; flex-direction:column; gap:8px}
+.ord-head{display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; min-height:46px}
+.ord-name{flex:1 1 0; min-width:0; overflow-wrap:break-word; font-weight:700}
+.ord-acties{display:flex; gap:4px 8px; flex-wrap:wrap; margin:-4px 0 0 24px}
+.ord-btns{display:flex; gap:6px; flex-wrap:nowrap; align-items:center; flex:none}
+.ord-btn{min-width:46px; padding:0 10px; font-size:1.15rem}
+.ord-btn:disabled{opacity:.3; cursor:default}
+.grip{color:var(--muted); font-size:1.25rem; cursor:grab; padding:0 2px; line-height:1}
+.sel-grp{display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); padding-top:12px}
+.sel-grp b{font-size:1.05rem}
+select.kies{font:inherit; font-size:16px; color:var(--ink); background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:0 10px; min-height:46px; max-width:100%}
 </style>
 </head>
 <body>
@@ -272,11 +305,13 @@ const SET = {herhaal:14, jarig:''};   // jarig: 'mm-dd' of leeg
 let DAGEN = {};           // 'jjjj-mm-dd' -> aantal beantwoorde kaarten die dag
 /* Adventkalender: 1 t/m 24 december, zichtbaar t/m 26 december. Woord en gebaar bij het Gebarencentrum. */
 const LS_ADVENT = 'nmg-oefenen-advent';
+const LS_GROEPEN = 'nmg-oefenen-groepen';
 const ADVENT_LIJST = 'Winter en feestdagen';
 const ADVENT = [[842,'december'],[2453,'pepernoten'],[2459,'chocoladeletter'],[778,'schoen'],[3344,'Sinterklaas'],[2145001856,'pakje'],
   [829,'winter'],[882,'koud'],[884,'sneeuw'],[2144994046,'sneeuwvlokken'],[886,'sneeuwpop'],[896,'muts'],[2172,'sjaal'],[3245,'handschoenen'],
   [890,'ijs'],[893,'schaatsen'],[888,'slee'],[2145007672,'warme chocolademelk'],[914,'open haard'],[3089,'kerstvakantie'],[2472,'kerstboom'],
   [2478,'kerstbal'],[2480,'lichtje'],[2145000208,'Kerst']];
+let GROEPEN = [];          // [{id, name, volg, open}]
 let ADV = {};             // {jaar: {open:[dagnummers], lijst:lijst-id}}
 // Testen: open de app met #test-7 achter het adres, dan doet hij alsof het 7 december is.
 // Of met #test-01-01 (maand-dag) voor een andere datum. Alles wat met 'vandaag' rekent, gebruikt dan die datum
@@ -301,9 +336,10 @@ const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const S = {
   lists:new Map(), view:'home', listId:null,
   newList:false, rename:false, bulk:false, editWord:null, wordFilter:'alle', confirm:null,
-  setup:{sel:new Set(), filter:'alle', max:0}, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
+  setup:{sel:new Set(), filter:'alle', max:0}, orden:false, grpEdit:null, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
 };
 
+let sleep = null, geenKlik = 0;   // slepen van lijsten en groepen (zie onderaan)
 const mkId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GC = 'https://ow.gebarencentrum.nl';
@@ -319,7 +355,10 @@ const linkLabel = (w, k) => k.label || (w.links.length > 1 ? 'Gebaar ' + (w.link
 const shortUrl = u => u.replace(/^https:\/\/(www\.)?/i, '').slice(0, 60);
 const zoekAttr = (listId, wordId) => ` data-a="zoek" data-l="${esc(listId)}" data-id="${esc(wordId)}"`;
 const ext = (url, cls, html, extra) => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener"${extra || ''}>${html}</a>`;
-const normList = (id, v) => ({id:String(id), name:String(v.name||'Naamloze lijst'), created:+v.created||0, actief:v.actief !== false, words:Array.isArray(v.words) ? v.words.map(normWord) : []});
+const normList = (id, v) => ({id:String(id), name:String(v.name||'Naamloze lijst'), created:+v.created||0, actief:v.actief !== false,
+  groep:v.groep ? String(v.groep) : null, volg:(v.volg != null && Number.isFinite(+v.volg)) ? +v.volg : (+v.created || 0),
+  words:Array.isArray(v.words) ? v.words.map(normWord) : []});
+const normGroep = g => ({id:String(g.id || mkId()), name:String(g.name || 'Groep').slice(0, 60), volg:Number.isFinite(+g.volg) ? +g.volg : 0, open:g.open !== false});
 // Aantal kalenderdagen geleden (gisteren 23:00 is vandaag om 8:00 dus 1 dag, niet 0).
 const middag = t => { const x = new Date(t); x.setHours(12, 0, 0, 0); return x.getTime(); };
 const daysSince = iso => { const t = iso ? Date.parse(iso) : NaN; return isNaN(t) ? Infinity : Math.max(0, Math.round((middag(nu()) - middag(t)) / DAY)); };
@@ -374,7 +413,45 @@ function streakHtml(){
   return `<div class="streak${st.n ? ' on' : ''}${st.n && !st.vandaag ? ' risk' : ''}"><div class="row" style="gap:6px">${FLAME}<span>${txt}</span>${st.best > 1 ? `<span class="muted small">· record ${st.best}</span>` : ''}</div>${weekStrip()}</div>`;
 }
 function dagenTekst(d){ if(d === Infinity) return 'nog niet geoefend'; if(d === 0) return 'vandaag geoefend'; if(d === 1) return 'gisteren geoefend'; return d + ' dagen geleden geoefend'; }
-const sortedLists = () => [...S.lists.values()].sort((a,b)=>a.created-b.created);
+/* Volgorde en groepen: eerst de lijsten zonder groep, dan de groepen met hun lijsten. */
+const groepen = () => [...GROEPEN].sort((a, b) => a.volg - b.volg);
+const groepVan = l => (l.groep && GROEPEN.some(g => g.id === l.groep)) ? l.groep : null;
+const inBak = gid => [...S.lists.values()].filter(l => groepVan(l) === gid).sort((a, b) => (a.volg - b.volg) || (a.created - b.created));
+const sortedLists = () => [...inBak(null), ...groepen().flatMap(g => inBak(g.id))];
+const nieuweVolg = gid => inBak(gid).reduce((m, l) => Math.max(m, l.volg), -1) + 1;
+function saveGroepen(){ try{ localStorage.setItem(LS_GROEPEN, JSON.stringify(GROEPEN)); }catch(e){} }
+// Zet een lijst in een groep (of zonder groep: null), vóór een andere lijst of achteraan.
+function zetLijst(id, gid, voorId){
+  const l = S.lists.get(id); if(!l) return;
+  const rij = inBak(gid).filter(x => x.id !== id);
+  let i = voorId ? rij.findIndex(x => x.id === voorId) : -1; if(i < 0) i = rij.length;
+  rij.splice(i, 0, l); l.groep = gid; rij.forEach((x, n) => { x.volg = n; });
+  save();
+}
+function zetGroep(id, voorId){
+  const g = GROEPEN.find(x => x.id === id); if(!g) return;
+  const rij = groepen().filter(x => x.id !== id);
+  let i = voorId ? rij.findIndex(x => x.id === voorId) : -1; if(i < 0) i = rij.length;
+  rij.splice(i, 0, g); rij.forEach((x, n) => { x.volg = n; }); saveGroepen();
+}
+// Pijltjes: een lijst schuift één plek op. Bovenaan of onderaan een groep stapt hij naar de groep ervoor of erna.
+function schuif(kind, id, dir){
+  if(kind === 'group'){
+    const rij = groepen(), i = rij.findIndex(x => x.id === id), j = i + dir;
+    if(i < 0 || j < 0 || j >= rij.length) return;
+    zetGroep(id, dir < 0 ? rij[j].id : (rij[j + 1] ? rij[j + 1].id : null)); return;
+  }
+  const l = S.lists.get(id); if(!l) return;
+  const bakken = [null, ...groepen().map(g => g.id)], gid = groepVan(l), b = bakken.indexOf(gid);
+  const rij = inBak(gid), i = rij.findIndex(x => x.id === id);
+  if(dir < 0){
+    if(i > 0) zetLijst(id, gid, rij[i - 1].id);
+    else if(b > 0) zetLijst(id, bakken[b - 1], null);
+  } else {
+    if(i < rij.length - 1) zetLijst(id, gid, rij[i + 2] ? rij[i + 2].id : null);
+    else if(b < bakken.length - 1){ const vol = inBak(bakken[b + 1]); zetLijst(id, bakken[b + 1], vol[0] ? vol[0].id : null); }
+  }
+}
 const plural = (n, one, many) => n + ' ' + (n===1 ? one : many);
 const fmtDate = iso => { try{ return new Date(iso).toLocaleDateString('nl-NL', {day:'numeric', month:'long', year:'numeric'}); }catch(e){ return ''; } };
 
@@ -386,6 +463,7 @@ function load(){
   try{ const kp = JSON.parse(localStorage.getItem(LS_KOPPEL) || 'null'); if(kp && Date.now() - kp.t < 30 * 60000) S.pending = {l:kp.l, w:kp.w}; }catch(e){}
   try{ const dg = JSON.parse(localStorage.getItem(LS_DAGEN) || '{}'); if(dg && typeof dg === 'object') DAGEN = dg; }catch(e){}
   try{ const av = JSON.parse(localStorage.getItem(LS_ADVENT) || '{}'); if(av && typeof av === 'object') ADV = av; }catch(e){}
+  try{ const gr = JSON.parse(localStorage.getItem(LS_GROEPEN) || '[]'); if(Array.isArray(gr)) GROEPEN = gr.filter(g => g && g.id).map(normGroep); }catch(e){}
   // Vraag de browser om de gegevens niet zelf op te ruimen.
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 }
@@ -406,7 +484,7 @@ function saveSettings(){ try{ localStorage.setItem(LS_SET, JSON.stringify(SET));
 function lastBackup(){ try{ return localStorage.getItem(LS_BACKUP); }catch(e){ return null; } }
 
 /* ---------- back-up en herstelpunten ---------- */
-const snapshot = () => ({app:'nmg-oefenen', versie:1, gemaakt:new Date().toISOString(), instellingen:{...SET}, dagen:{...DAGEN}, advent:JSON.parse(JSON.stringify(ADV)), lijsten:sortedLists()});
+const snapshot = () => ({app:'nmg-oefenen', versie:1, gemaakt:new Date().toISOString(), instellingen:{...SET}, dagen:{...DAGEN}, advent:JSON.parse(JSON.stringify(ADV)), groepen:groepen(), lijsten:sortedLists()});
 const fmtTijd = iso => { try{ return new Date(iso).toLocaleString('nl-NL', {weekday:'short', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'}); }catch(e){ return iso; } };
 function samenvatting(data){
   const ls = data.lijsten || [];
@@ -418,7 +496,8 @@ function herstelpunten(){ try{ const a = JSON.parse(localStorage.getItem(LS_HP) 
 function maakHerstelpunt(reden){
   if(!S.lists.size) return;
   const hp = herstelpunten(), data = snapshot();
-  if(hp[0] && JSON.stringify(hp[0].data.lijsten) === JSON.stringify(data.lijsten)) return; // niets veranderd
+  const kern = d => JSON.stringify([d.lijsten, (d.groepen || []).map(g => [g.id, g.name, g.volg])]);
+  if(hp[0] && kern(hp[0].data) === kern(data)) return; // niets veranderd
   hp.unshift({id:mkId(), reden, data});
   // Past het niet, bewaar dan minder herstelpunten (de nieuwste blijven).
   for(let n = Math.min(hp.length, HP_MAX); n > 0; n--){
@@ -434,6 +513,8 @@ function zetTerug(data){
   maakHerstelpunt('Voor het terugzetten');
   S.lists = new Map();
   for(const l of (data.lijsten || [])) if(l && l.id) S.lists.set(String(l.id), normList(l.id, l));
+  GROEPEN = Array.isArray(data.groepen) ? data.groepen.filter(g => g && g.id).map(normGroep) : [];
+  saveGroepen();
   save();
   if(data.instellingen && typeof data.instellingen.herhaal === 'number'){ SET.herhaal = data.instellingen.herhaal; saveSettings(); }
   if(data.instellingen && geldigJarig(data.instellingen.jarig)){ SET.jarig = data.instellingen.jarig; saveSettings(); }
@@ -488,6 +569,7 @@ $file.addEventListener('change', async () => {
 
 /* ---------- weergave ---------- */
 function render(opts){
+  if(sleep && sleep.active){ sleep.later = true; return; }  // niet midden in het slepen opnieuw tekenen
   opts = opts || {};
   const keep = {}; let focusId = null, sS = null, sE = null;
   $app.querySelectorAll('input[id], textarea[id]').forEach(el => { keep[el.id] = el.value; });
@@ -717,7 +799,7 @@ function adventLijst(jaar){
   const a = adventJaar(jaar);
   let l = a.lijst && S.lists.get(a.lijst);
   if(!l) l = sortedLists().find(x => x.name === ADVENT_LIJST);
-  if(!l){ const id = mkId(); l = {id, name:ADVENT_LIJST, created:Date.now(), actief:false, words:[]}; S.lists.set(id, l); }
+  if(!l){ const id = mkId(); l = {id, name:ADVENT_LIJST, created:Date.now(), actief:false, groep:null, volg:nieuweVolg(null), words:[]}; S.lists.set(id, l); }
   a.lijst = l.id;
   return l;
 }
@@ -792,9 +874,53 @@ function listCard(l){
   else if(lc.gekend === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
   else if(lc.lastig) tag = `<span class="tag t-lastig">${lc.lastig} lastig</span>`;
   const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && lc.gekend === l.words.length ? ' groen' : ''));
-  return `<button class="card-btn${state}" data-a="open" data-id="${esc(l.id)}"><div class="row between" style="align-items:flex-start;row-gap:6px"><h3>${esc(l.name)}</h3>${tag}</div>
+  return `<button class="card-btn${state}" data-a="open" data-drag="list" data-id="${esc(l.id)}"><div class="row between" style="align-items:flex-start;row-gap:6px"><h3>${esc(l.name)}</h3>${tag}</div>
     ${bar(lc, l.words.length)}
     <span class="muted small">${plural(l.words.length,'woord','woorden')}${l.words.length ? ' · ' + dagenTekst(d) : ''}</span></button>`;
+}
+function lijstenHome(){
+  const gs = groepen(), los = inBak(null);
+  let h = (los.length || !gs.length) ? `<div class="lists" data-cont="top">${los.map(listCard).join('')}</div>`
+    : `<div class="lists" data-cont="top"><div class="drop-hint">Sleep een lijst hierheen om hem uit de groep te halen.</div></div>`;
+  if(gs.length) h += `<div class="grps" data-cont="groups">` + gs.map(groepHome).join('') + `</div>`;
+  return h;
+}
+function groepHome(g){
+  const ls = inBak(g.id), mee = ls.filter(l => l.actief).length;
+  const fris = ls.filter(l => l.actief).reduce((t, l) => t + counts(l.words).opfrissen, 0);
+  const info = ls.length ? plural(ls.length, 'lijst', 'lijsten') + ' · ' + (mee === ls.length ? (ls.length === 1 ? 'doet mee' : 'alle doen mee') : (mee ? mee + ' doen mee' : 'doen niet mee')) : 'nog leeg';
+  return `<section class="grp${g.open ? '' : ' dicht'}" data-drag="group" data-id="${esc(g.id)}" data-gid="${esc(g.id)}">
+    <button class="grp-head" data-a="grp-toggle" data-id="${esc(g.id)}" aria-expanded="${g.open}"><span class="chev" aria-hidden="true">›</span><span class="grp-name">${esc(g.name)}</span><span class="muted small">${info}</span>${fris ? `<span class="tag t-opfrissen">${fris} opfrissen</span>` : ''}</button>
+    ${g.open ? `<div class="lists" data-cont="g:${esc(g.id)}">${ls.length ? ls.map(listCard).join('') : '<div class="grp-leeg">Nog leeg. Houd een lijst 1 seconde vast en sleep hem hierheen.</div>'}</div>` : ''}
+  </section>`;
+}
+// Volgorde en groepen beheren: pijltjes, slepen, groepen maken en opheffen.
+function ordenHtml(){
+  const gs = groepen(), losEerste = inBak(null)[0] || (gs[0] && inBak(gs[0].id)[0]), laatsteGrp = gs.length ? gs[gs.length - 1].id : null;
+  // Omlaag kan altijd, behalve voor de laatste lijst van de laatste bak (ook naar een lege groep).
+  const isLaatste = l => groepVan(l) === laatsteGrp && inBak(laatsteGrp).slice(-1)[0] === l;
+  const pijl = (kind, id, dir, uit) => `<button class="btn sm ord-btn" data-a="schuif" data-k="${kind}" data-id="${esc(id)}" data-v="${dir}" aria-label="${dir < 0 ? 'Omhoog' : 'Omlaag'}"${uit ? ' disabled' : ''}>${dir < 0 ? '↑' : '↓'}</button>`;
+  const rij = l => `<div class="ord-row" data-drag="list" data-id="${esc(l.id)}"><span class="grip" aria-hidden="true">☰</span><span class="ord-name">${esc(l.name)}${l.actief ? '' : ' <span class="muted small">· doet niet mee</span>'}</span>
+    <span class="ord-btns">${pijl('list', l.id, -1, l === losEerste && !groepVan(l))}${pijl('list', l.id, 1, isLaatste(l))}</span></div>`;
+  const los = inBak(null);
+  let h = `<section class="panel"><div class="row between"><h2>Volgorde en groepen</h2><button class="btn primary" data-a="orden-klaar">Klaar</button></div>
+    <p class="muted small">Houd een lijst of groep 1 seconde vast en sleep hem naar een andere plek, of gebruik de pijltjes. Een lijst die je in een groep zet, hoort bij die groep. Of een lijst meedoet met oefenen, stel je per lijst in.</p>`;
+  if(gs.length) h += `<p class="eyebrow">Zonder groep</p>`;
+  h += `<div class="ord-list" data-cont="top">${los.map(rij).join('')}${!los.length ? '<div class="ord-leeg">Geen lijsten zonder groep.</div>' : ''}</div>`;
+  if(gs.length){
+    h += `<p class="eyebrow">Groepen</p><div class="ord-grps" data-cont="groups">` + gs.map((g, i) => {
+      const ls = inBak(g.id);
+      const kop = S.grpEdit === g.id
+        ? `<form class="form-row" id="f-grp-rn" style="flex:1 1 100%"><div class="field"><label for="grp-rn">Naam van de groep</label><input type="text" id="grp-rn" value="${esc(g.name)}" maxlength="60" autocomplete="off"></div><button class="btn primary" type="submit">Opslaan</button><button class="btn ghost" type="button" data-a="grp-rn-stop">Annuleren</button></form>`
+        : `<span class="grip" aria-hidden="true">☰</span><span class="ord-name">${esc(g.name)}</span><span class="ord-btns">${pijl('group', g.id, -1, i === 0)}${pijl('group', g.id, 1, i === gs.length - 1)}</span>`;
+      const acties = S.grpEdit === g.id ? '' : `<div class="ord-acties ord-btns"><button class="btn ghost sm" data-a="grp-rn" data-id="${esc(g.id)}">Naam wijzigen</button><button class="btn ghost sm" data-a="grp-ask-del" data-id="${esc(g.id)}" style="color:var(--bad)">Opheffen</button></div>`;
+      const vraag = S.confirm === 'grp:' + g.id ? `<div class="confirm"><span>De groep "${esc(g.name)}" opheffen? ${ls.length ? 'De lijsten blijven bestaan en komen bij "Zonder groep".' : ''}</span><div class="row"><button class="btn sm danger solid" data-a="grp-del" data-id="${esc(g.id)}">Ja, opheffen</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>` : '';
+      return `<div class="ord-grp" data-drag="group" data-id="${esc(g.id)}" data-gid="${esc(g.id)}"><div class="ord-head">${kop}</div>${acties}${vraag}
+        <div class="ord-list" data-cont="g:${esc(g.id)}">${ls.map(rij).join('')}${!ls.length ? '<div class="ord-leeg">Nog leeg. Sleep een lijst hierheen of gebruik de pijltjes.</div>' : ''}</div></div>`;
+    }).join('') + `</div>`;
+  }
+  h += `<form class="form-row" id="f-grp"><div class="field"><label for="grp-name">Nieuwe groep</label><input type="text" id="grp-name" maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Seizoenen"></div><button class="btn" type="submit">Groep maken</button></form></section>`;
+  return h;
 }
 function viewHome(){
   const lists = sortedLists();
@@ -813,9 +939,13 @@ function viewHome(){
   h += `<section class="stats" aria-label="Voortgang van de lijsten die meedoen">
     ${ORDER.map(k => `<div class="stat"><b>${info.c[k]}</b><span><i class="dot d-${k}"></i>${ST[k]}</span></div>`).join('')}
   </section>`;
-  h += `<section style="display:flex;flex-direction:column;gap:12px"><div class="row between"><h2>Mijn lijsten</h2>${S.newList ? '' : '<button class="btn" data-a="newlist">+ Nieuwe lijst</button>'}</div>`;
-  if(S.newList) h += newListForm();
-  h += `<div class="lists">` + lists.map(listCard).join('') + `</div></section>`;
+  if(S.orden) h += ordenHtml();
+  else {
+    h += `<section style="display:flex;flex-direction:column;gap:12px"><div class="row between"><h2>Mijn lijsten</h2>${S.newList ? '' : `<div class="row">${lists.length > 1 || GROEPEN.length ? '<button class="btn ghost" data-a="orden">Volgorde en groepen</button>' : ''}<button class="btn" data-a="newlist">+ Nieuwe lijst</button></div>`}</div>`;
+    if(S.newList) h += newListForm();
+    h += lijstenHome() + `</section>`;
+    if(lists.length > 1) h += `<p class="muted small">Tip: houd een lijst 1 seconde vast, dan kun je hem verslepen naar een andere plek of in een groep.</p>`;
+  }
   h += `<p class="muted small">Een woord staat op <b>Ken ik</b> als je het 3 keer achter elkaar wist. Heb je het ${SET.herhaal ? herhaalLabel(SET.herhaal) : 'heel lang'} niet geoefend, dan wordt het <b>Opfrissen</b>. Weet je het een keer niet, dan begint het opnieuw.</p>`;
   return h + settingsPanel() + backupPanel(true);
 }
@@ -857,6 +987,8 @@ function viewList(){
   h += `<section class="panel"><h2>Beheer</h2>
     <div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><b>Doet mee</b><p class="muted small">Lijsten die meedoen, staan klaar bij Oefenen en tellen mee voor Pip. Zet een lijst uit als je hem even niet oefent.</p></div>
     <button class="switch" role="switch" aria-checked="${l.actief}" data-a="toggle-actief" aria-label="Lijst doet mee"><span></span></button></div>`;
+  if(GROEPEN.length) h += `<div class="row between" style="align-items:flex-start"><div style="flex:1 1 220px"><b>Groep</b><p class="muted small">Zet lijsten over hetzelfde thema bij elkaar. Groepen maak je op het beginscherm bij "Volgorde en groepen".</p></div>
+    <select class="kies" data-groepkeuze aria-label="Groep"><option value="">Geen groep</option>${groepen().map(g => `<option value="${esc(g.id)}"${groepVan(l) === g.id ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>`;
   if(S.confirm === 'reset') h += `<div class="confirm"><span>Voortgang van alle woorden in deze lijst op nul zetten? De app maakt eerst een herstelpunt, zodat je dit via Terugzetten ongedaan kunt maken.</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, op nul zetten</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
   else if(S.confirm === 'list') h += `<div class="confirm"><span>De lijst "${esc(l.name)}" en ${plural(l.words.length,'woord','woorden')} verwijderen? Via Terugzetten kun je dit nog ongedaan maken.</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Ja, verwijderen</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
   else h += `<div class="row">${l.words.length ? '<button class="btn" data-a="ask-reset">Voortgang op nul zetten</button>' : ''}<button class="btn danger" data-a="ask-list">Lijst verwijderen</button></div>`;
@@ -922,6 +1054,17 @@ function pool(){
   }
   return out;
 }
+function keuzeChips(){
+  const chip = l => `<button class="chip" data-a="sel" data-id="${esc(l.id)}" aria-pressed="${S.setup.sel.has(l.id)}">${esc(l.name)} <span class="n">${l.words.length}</span></button>`;
+  const gs = groepen().filter(g => inBak(g.id).length), los = inBak(null);
+  if(!gs.length) return `<div class="chips">${los.map(chip).join('')}</div>`;
+  let h = los.length ? `<div class="chips">${los.map(chip).join('')}</div>` : '';
+  for(const g of gs){
+    const ls = inBak(g.id), alle = ls.every(l => S.setup.sel.has(l.id));
+    h += `<div class="sel-grp"><div class="row between"><b>${esc(g.name)}</b><button class="btn ghost sm" data-a="sel-grp" data-id="${esc(g.id)}">${alle ? 'Niets uit deze groep' : 'Hele groep'}</button></div><div class="chips">${ls.map(chip).join('')}</div></div>`;
+  }
+  return h;
+}
 function viewSetup(){
   const lists = sortedLists();
   for(const id of [...S.setup.sel]) if(!S.lists.has(id)) S.setup.sel.delete(id);
@@ -930,7 +1073,7 @@ function viewSetup(){
   const allSel = lists.length && lists.every(l => S.setup.sel.has(l.id));
   let h = `<div class="row"><button class="btn ghost" data-a="home">‹ Lijsten</button></div><header><h1>Oefenen</h1><p class="muted">Kies wat je wilt oefenen. De woorden komen in willekeurige volgorde.</p></header>` + msgHtml();
   h += `<section class="panel"><div class="row between"><h2>Welke lijsten?</h2><button class="btn ghost sm" data-a="sel-all">${allSel ? 'Niets kiezen' : 'Alles kiezen'}</button></div>
-    <div class="chips">${lists.map(l => `<button class="chip" data-a="sel" data-id="${esc(l.id)}" aria-pressed="${S.setup.sel.has(l.id)}">${esc(l.name)} <span class="n">${l.words.length}</span></button>`).join('')}</div></section>`;
+    ${keuzeChips()}</section>`;
   const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige']];
   h += `<section class="panel"><h2>Welke woorden?</h2><div class="chips">${fopts.map(([v,t]) => `<button class="chip" data-a="sfilter" data-v="${v}" aria-pressed="${S.setup.filter===v}">${t}</button>`).join('')}</div></section>`;
   const mopts = [[0,'Allemaal'],[10,'10'],[20,'20'],[30,'30'],[40,'40'],[50,'50']];
@@ -1024,7 +1167,7 @@ function answer(known){
 }
 function createList(name){
   const id = mkId();
-  S.lists.set(id, {id, name, created:Date.now(), actief:true, words:[]});
+  S.lists.set(id, {id, name, created:Date.now(), actief:true, groep:null, volg:nieuweVolg(null), words:[]});
   save(); return id;
 }
 function addWords(l, items){
@@ -1040,6 +1183,7 @@ function addWords(l, items){
 }
 
 $app.addEventListener('click', e => {
+  if(Date.now() - geenKlik < 600){ e.preventDefault(); return; }  // net gesleept: geen klik
   const b = e.target.closest('[data-a]'); if(!b || !$app.contains(b)) return;
   const a = b.dataset.a, id = b.dataset.id, v = b.dataset.v;
   const l = S.lists.get(S.listId);
@@ -1051,6 +1195,22 @@ $app.addEventListener('click', e => {
     case 'herhaal': SET.herhaal = +v; saveSettings(); break;
     case 'jarig-wis': SET.jarig = ''; saveSettings(); break;
     case 'toggle-actief': if(l){ l.actief = !l.actief; save(); } break;
+    case 'orden': S.orden = true; S.newList = false; S.grpEdit = null; S.confirm = null; break;
+    case 'orden-klaar': S.orden = false; S.grpEdit = null; S.confirm = null; break;
+    case 'schuif': schuif(b.dataset.k, id, +v); break;
+    case 'grp-toggle': { const g = GROEPEN.find(x => x.id === id); if(g){ g.open = !g.open; saveGroepen(); } break; }
+    case 'grp-rn': S.grpEdit = id; S.confirm = null; render({focus:'grp-rn'}); return;
+    case 'grp-rn-stop': S.grpEdit = null; break;
+    case 'grp-ask-del': S.confirm = 'grp:' + id; S.grpEdit = null; break;
+    case 'grp-del': {
+      const g = GROEPEN.find(x => x.id === id); S.confirm = null; if(!g) break;
+      maakHerstelpunt('Voor opheffen van groep "' + g.name + '"');
+      const weg = inBak(id); let n = nieuweVolg(null);
+      GROEPEN = GROEPEN.filter(x => x.id !== id); saveGroepen();
+      for(const x of weg){ x.groep = null; x.volg = n++; }
+      save(); toast('Groep "' + g.name + '" opgeheven.'); break;
+    }
+    case 'sel-grp': { const ls = inBak(id), alle = ls.every(x => S.setup.sel.has(x.id)); for(const x of ls) alle ? S.setup.sel.delete(x.id) : S.setup.sel.add(x.id); break; }
     case 'pip-start': { const items = pipRonde(pipInfo()); if(items.length){ S.msg = null; startQuiz(items); return; } break; }
     case 'home': S.view = 'home'; S.confirm = null; S.editWord = null; S.rename = false; S.newList = false; S.quiz = null; window.scrollTo(0,0); break;
     case 'newlist': S.newList = true; render({focus:'nl-name'}); return;
@@ -1120,6 +1280,21 @@ $app.addEventListener('click', e => {
 $app.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, l = S.lists.get(S.listId);
+  if(f.id === 'f-grp'){
+    const inp = document.getElementById('grp-name'), name = inp.value.trim();
+    if(!name){ inp.focus(); return; }
+    if(GROEPEN.some(g => g.name.toLowerCase() === name.toLowerCase())){ toast('Er is al een groep "' + name + '".', true); render(); return; }
+    GROEPEN.push(normGroep({name, volg:GROEPEN.reduce((m, g) => Math.max(m, g.volg), -1) + 1, open:true})); saveGroepen();
+    toast('Groep "' + name + '" gemaakt. Sleep er lijsten in, of gebruik de pijltjes.');
+    render({reset:['grp-name']}); return;
+  }
+  if(f.id === 'f-grp-rn'){
+    const g = GROEPEN.find(x => x.id === S.grpEdit), name = document.getElementById('grp-rn').value.trim();
+    if(!g) return;
+    if(!name){ document.getElementById('grp-rn').focus(); return; }
+    if(GROEPEN.some(x => x !== g && x.name.toLowerCase() === name.toLowerCase())){ toast('Er is al een groep "' + name + '".', true); render(); return; }
+    g.name = name; saveGroepen(); S.grpEdit = null; render(); return;
+  }
   if(f.id === 'f-newlist'){
     const name = document.getElementById('nl-name').value.trim();
     if(!name){ document.getElementById('nl-name').focus(); return; }
@@ -1185,6 +1360,10 @@ function saveWordFields(wid){
 $app.addEventListener('change', e => {
   const el = e.target;
   if(el.dataset && el.dataset.autoword && S.editWord) saveWordFields(S.editWord);
+  if(el.dataset && 'groepkeuze' in el.dataset && S.listId){
+    const gid = el.value || null; zetLijst(S.listId, gid, null);
+    const g = GROEPEN.find(x => x.id === gid); toast(g ? 'Lijst staat nu in de groep "' + g.name + '".' : 'Lijst staat nu zonder groep.'); render(); return;
+  }
   if(el.dataset && el.dataset.jarig){
     const d = +$app.querySelector('[data-jarig="d"]').value, m = +$app.querySelector('[data-jarig="m"]').value;
     if(d && m){
@@ -1215,6 +1394,102 @@ document.addEventListener('keydown', e => {
   else if(e.key === 'ArrowLeft'){ e.preventDefault(); answer(false); }
   else if(e.key === ' '){ e.preventDefault(); if(!S.quiz.revealed){ S.quiz.revealed = true; render(); } }
 });
+
+/* ---------- slepen: lijst of groep 1 seconde vasthouden, dan verschuiven ---------- */
+const HOUD_MS = 1000;
+function sleepDoel(x, y){
+  const d = sleep, onder = document.elementFromPoint(x, y);
+  if(!onder || !$app.contains(onder)) return d.doel;
+  let cont = null, kop = null;
+  if(d.kind === 'group') cont = $app.querySelector('[data-cont="groups"]');
+  else {
+    cont = onder.closest('[data-cont]');
+    if(!cont || cont.dataset.cont === 'groups'){
+      const g = onder.closest('[data-gid]');
+      if(!g) return d.doel;
+      cont = g.querySelector('[data-cont^="g:"]');
+      if(!cont) kop = g;   // ingeklapte groep: achteraan erin
+    }
+  }
+  if(kop) return {kop, gid:kop.dataset.gid, voor:null};
+  if(!cont) return d.doel;
+  const breed = cont.clientWidth * 0.6;
+  let voor = null;
+  for(const c of cont.children){
+    if(!c.dataset.id || c === d.el) continue;
+    const r = c.getBoundingClientRect();
+    if(y < r.top || (y <= r.bottom && (r.width > breed ? y < r.top + r.height / 2 : x < r.left + r.width / 2))){ voor = c; break; }
+  }
+  return {cont, voor, gid:cont.dataset.cont.startsWith('g:') ? cont.dataset.cont.slice(2) : null};
+}
+function toonDoel(doel){
+  const d = sleep; d.doel = doel;
+  $app.querySelectorAll('.drop-in').forEach(x => x.classList.remove('drop-in'));
+  if(!doel) return;
+  if(doel.kop){ d.mark.remove(); doel.kop.classList.add('drop-in'); return; }
+  const ref = doel.voor || [...doel.cont.children].find(c => /drop-hint|grp-leeg|ord-leeg/.test(c.className)) || null;
+  if(d.mark.parentNode !== doel.cont || d.mark.nextSibling !== ref) doel.cont.insertBefore(d.mark, ref);
+}
+function begin(d){
+  d.active = true;
+  const r = d.el.getBoundingClientRect(); d.r = r;
+  d.mark = document.createElement('div'); d.mark.className = 'drop-mark'; d.mark.style.height = r.height + 'px';
+  d.el.parentNode.insertBefore(d.mark, d.el);
+  d.el.classList.remove('pressing'); d.el.classList.add('lifted');
+  Object.assign(d.el.style, {position:'fixed', left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px', zIndex:50, pointerEvents:'none', margin:0});
+  document.body.classList.add('slepen');
+  try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
+  verplaats();
+  d.raf = requestAnimationFrame(randScroll);
+}
+function verplaats(){
+  const d = sleep;
+  d.el.style.transform = `translate(${d.x - d.x0}px, ${d.y - d.y0}px) scale(1.03)`;
+  toonDoel(sleepDoel(d.x, d.y));
+}
+// Bij de rand van het scherm schuift de pagina mee.
+function randScroll(){
+  const d = sleep; if(!d || !d.active) return;
+  const v = d.y < 70 ? -12 : d.y > innerHeight - 70 ? 12 : 0;
+  if(v){ window.scrollBy(0, v); toonDoel(sleepDoel(d.x, d.y)); }
+  d.raf = requestAnimationFrame(randScroll);
+}
+function stopDruk(){ if(!sleep) return; clearTimeout(sleep.timer); sleep.el.classList.remove('pressing'); sleep = null; }
+function einde(ok){
+  const d = sleep; if(!d) return;
+  cancelAnimationFrame(d.raf); clearTimeout(d.timer);
+  const doel = d.doel; sleep = null; geenKlik = Date.now();
+  document.body.classList.remove('slepen');
+  if(ok && doel){
+    if(d.kind === 'group') zetGroep(d.id, doel.voor ? doel.voor.dataset.id : null);
+    else {
+      zetLijst(d.id, doel.gid, doel.voor ? doel.voor.dataset.id : null);
+      const g = doel.kop && GROEPEN.find(x => x.id === doel.gid), l = S.lists.get(d.id);
+      if(g && l) toast('"' + l.name + '" staat nu in de groep "' + g.name + '".');
+    }
+  }
+  render();
+}
+$app.addEventListener('pointerdown', e => {
+  if(e.button > 0 || sleep) return;
+  const el = e.target.closest('[data-drag]');
+  if(!el || e.target.closest('.ord-btns, form, input, select, textarea, .confirm')) return;
+  const d = {el, kind:el.dataset.drag, id:el.dataset.id, pid:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY, active:false};
+  d.timer = setTimeout(() => { if(sleep === d) begin(d); }, HOUD_MS);
+  el.classList.add('pressing');
+  sleep = d;
+});
+window.addEventListener('pointermove', e => {
+  const d = sleep; if(!d || e.pointerId !== d.pid) return;
+  d.x = e.clientX; d.y = e.clientY;
+  if(!d.active){ if(Math.hypot(d.x - d.x0, d.y - d.y0) > 10) stopDruk(); return; }  // bewogen voor de seconde om was: gewoon scrollen
+  e.preventDefault(); verplaats();
+}, {passive:false});
+window.addEventListener('pointerup', e => { const d = sleep; if(!d || e.pointerId !== d.pid) return; d.active ? einde(true) : stopDruk(); });
+window.addEventListener('pointercancel', e => { const d = sleep; if(!d || e.pointerId !== d.pid) return; d.active ? einde(true) : stopDruk(); });
+// Tijdens het slepen mag de pagina niet zelf scrollen (iPad/iPhone).
+document.addEventListener('touchmove', e => { if(sleep && sleep.active) e.preventDefault(); }, {passive:false});
+$app.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag]')) e.preventDefault(); });
 
 load();
 dagelijksHerstelpunt();
