@@ -279,7 +279,8 @@ const ADVENT = [[842,'december'],[2453,'pepernoten'],[2459,'chocoladeletter'],[7
   [2478,'kerstbal'],[2480,'lichtje'],[2145000208,'Kerst']];
 let ADV = {};             // {jaar: {open:[dagnummers], lijst:lijst-id}}
 // Testen: open de app met #test-7 achter het adres, dan doet hij alsof het 7 december is.
-// Of met #test-01-01 (maand-dag) voor een andere datum.
+// Of met #test-01-01 (maand-dag) voor een andere datum. Alles wat met 'vandaag' rekent, gebruikt dan die datum
+// (geoefend, opfrissen, dagen op rij), dus oefenen in testmodus telt ook op die datum.
 function testDatum(){
   const h = location.hash || '', j = new Date().getFullYear();
   let m = /^#test-(\d{1,2})$/.exec(h);
@@ -319,7 +320,9 @@ const shortUrl = u => u.replace(/^https:\/\/(www\.)?/i, '').slice(0, 60);
 const zoekAttr = (listId, wordId) => ` data-a="zoek" data-l="${esc(listId)}" data-id="${esc(wordId)}"`;
 const ext = (url, cls, html, extra) => `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener"${extra || ''}>${html}</a>`;
 const normList = (id, v) => ({id:String(id), name:String(v.name||'Naamloze lijst'), created:+v.created||0, actief:v.actief !== false, words:Array.isArray(v.words) ? v.words.map(normWord) : []});
-const daysSince = iso => { const t = iso ? Date.parse(iso) : NaN; return isNaN(t) ? Infinity : Math.max(0, Math.floor((Date.now() - t) / DAY)); };
+// Aantal kalenderdagen geleden (gisteren 23:00 is vandaag om 8:00 dus 1 dag, niet 0).
+const middag = t => { const x = new Date(t); x.setHours(12, 0, 0, 0); return x.getTime(); };
+const daysSince = iso => { const t = iso ? Date.parse(iso) : NaN; return isNaN(t) ? Infinity : Math.max(0, Math.round((middag(nu()) - middag(t)) / DAY)); };
 // Een gekend woord dat je te lang niet hebt geoefend, moet opgefrist worden.
 function status(w){
   if(w.goed + w.fout === 0) return 'nieuw';
@@ -340,7 +343,7 @@ function saveDagen(){
 }
 // Dagen op rij: telt terug vanaf vandaag (of gisteren, als je vandaag nog niet genoeg hebt geoefend).
 function streak(){
-  const d = new Date(); d.setHours(12, 0, 0, 0);
+  const d = nu(); d.setHours(12, 0, 0, 0);
   const vandaagK = dkey(d), vandaag = telt(vandaagK);
   if(!vandaag) d.setDate(d.getDate() - 1);
   let n = 0; while(telt(dkey(d))){ n++; d.setDate(d.getDate() - 1); }
@@ -357,7 +360,7 @@ function weekStrip(){
   const dag = ['zo','ma','di','wo','do','vr','za'];
   let h = '<div class="week" aria-label="Afgelopen 7 dagen">';
   for(let i = 6; i >= 0; i--){
-    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+    const d = nu(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
     const k = dkey(d), ok = telt(k);
     h += `<span class="wd${ok ? ' ok' : ''}${i === 0 ? ' today' : ''}" title="${ok ? 'geoefend' : 'niet geoefend'}"><i>${ok ? '✓' : ''}</i>${i === 0 ? 'vandaag' : dag[d.getDay()]}</span>`;
   }
@@ -665,7 +668,7 @@ function pipSvg(m){
     ${f === 'feest' || f === 'jarig' ? CONFETTI : ''}${f === 'gebaren' ? VLAGGEN : ''}${f === 'zomer' ? ZON : ''}${sparks}<g class="pip-body">${f === 'pasen' ? PASEN_OREN : ''}<ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
     <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${HOED[f] || ''}</g>${hands}</svg>`;
 }
-function dagPick(arr){ return arr[Math.floor(Date.now() / DAY) % arr.length]; }
+function dagPick(arr){ return arr[Math.floor(nu().getTime() / DAY) % arr.length]; }
 function pipInfo(){
   const act = activeLists();
   const words = act.flatMap(l => l.words);
@@ -1002,10 +1005,10 @@ function answer(known){
   const it = q.queue.shift(); const w = findWord(it);
   if(!w){ render(); return; }
   if(known){ w.goed++; w.reeks++; } else { w.fout++; w.reeks = 0; }
-  w.laatst = new Date().toISOString();
+  w.laatst = nu().toISOString();
   save();
   // Dagen op rij: na DAG_MIN kaarten telt vandaag mee.
-  const vk = dkey(Date.now()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
+  const vk = dkey(nu().getTime()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
   if(DAGEN[vk] === DAG_MIN){ const st = streak(); q.streakNu = st.n; toast(st.n > 1 ? 'Vandaag telt mee: ' + st.n + ' dagen op rij!' : 'Vandaag telt mee! Je reeks is begonnen.'); }
   const key = JSON.stringify([it.l, it.w]);
   if(known){ q.done++; if(!q.missed.has(key)) q.firstTry++; }
