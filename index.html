@@ -170,6 +170,11 @@ a.alt{color:var(--accent); font-weight:700}
 @keyframes pip-bob{50%{transform:translateY(-3px)}}
 @keyframes pip-wave{0%,100%{transform:rotate(0)} 25%{transform:rotate(-18deg)} 75%{transform:rotate(14deg)}}
 @keyframes pip-jump{50%{transform:translateY(-6px)}}
+.pip .pip-klap{transform-box:fill-box; transform-origin:50% 90%; animation:pip-klap .35s ease-in-out 10 alternate}
+.pip .pip-klap2{animation-delay:.17s}
+@keyframes pip-klap{from{transform:rotate(-14deg)} to{transform:rotate(14deg)}}
+.jarig-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.jarig-row select{font:inherit; font-size:16px; color:var(--ink); background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:0 10px; min-height:46px}
 @media (prefers-reduced-motion: reduce){ .pip *{animation:none !important} }
 @media (max-width:560px){ .pip-card{flex-direction:column; text-align:left; align-items:stretch} .pip-fig{align-self:center} .bubble::before{display:none} }
 
@@ -263,7 +268,7 @@ const ST = {gekend:'Ken ik', opfrissen:'Opfrissen', bijna:'Bijna', lastig:'Lasti
 const ORDER = ['gekend','opfrissen','bijna','lastig','nieuw'];
 const HERHAAL = [[7,'1 week'],[14,'2 weken'],[30,'1 maand'],[90,'3 maanden'],[0,'Nooit']];
 const DAY = 86400000;
-const SET = {herhaal:14};
+const SET = {herhaal:14, jarig:''};   // jarig: 'mm-dd' of leeg
 let DAGEN = {};           // 'jjjj-mm-dd' -> aantal beantwoorde kaarten die dag
 /* Adventkalender: 1 t/m 24 december, zichtbaar t/m 26 december. Woord en gebaar bij het Gebarencentrum. */
 const LS_ADVENT = 'nmg-oefenen-advent';
@@ -374,7 +379,7 @@ const fmtDate = iso => { try{ return new Date(iso).toLocaleDateString('nl-NL', {
 function load(){
   try{ const raw = localStorage.getItem(LS); if(raw){ for(const l of JSON.parse(raw)) if(l && l.id) S.lists.set(String(l.id), normList(l.id, l)); } }
   catch(e){ S.msg = {t:'Je lijsten konden niet worden gelezen.', err:true}; }
-  try{ const st = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if(typeof st.herhaal === 'number') SET.herhaal = st.herhaal; }catch(e){}
+  try{ const st = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if(typeof st.herhaal === 'number') SET.herhaal = st.herhaal; if(geldigJarig(st.jarig)) SET.jarig = st.jarig; }catch(e){}
   try{ const kp = JSON.parse(localStorage.getItem(LS_KOPPEL) || 'null'); if(kp && Date.now() - kp.t < 30 * 60000) S.pending = {l:kp.l, w:kp.w}; }catch(e){}
   try{ const dg = JSON.parse(localStorage.getItem(LS_DAGEN) || '{}'); if(dg && typeof dg === 'object') DAGEN = dg; }catch(e){}
   try{ const av = JSON.parse(localStorage.getItem(LS_ADVENT) || '{}'); if(av && typeof av === 'object') ADV = av; }catch(e){}
@@ -428,6 +433,7 @@ function zetTerug(data){
   for(const l of (data.lijsten || [])) if(l && l.id) S.lists.set(String(l.id), normList(l.id, l));
   save();
   if(data.instellingen && typeof data.instellingen.herhaal === 'number'){ SET.herhaal = data.instellingen.herhaal; saveSettings(); }
+  if(data.instellingen && geldigJarig(data.instellingen.jarig)){ SET.jarig = data.instellingen.jarig; saveSettings(); }
   if(data.dagen && typeof data.dagen === 'object'){ for(const [k, v] of Object.entries(data.dagen)) if(/^\d{4}-\d\d-\d\d$/.test(k)) DAGEN[k] = Math.max(DAGEN[k] || 0, +v || 0); saveDagen(); }
   if(data.advent && typeof data.advent === 'object'){
     for(const [j, v] of Object.entries(data.advent)){
@@ -586,15 +592,45 @@ function viewRestore(){
   return h;
 }
 /* ---------- Pip: het figuurtje dat laat zien hoe het gaat ---------- */
-// Feesthoedjes: pietenmuts 15 nov t/m 5 dec, kerstmuts 6 t/m 26 dec, feesthoedje 27 dec t/m 1 jan.
+// Versiering door het jaar (een speciale dag gaat voor een seizoen):
+// verjaardag (eigen datum), Pasen (Goede Vrijdag t/m tweede paasdag), Koningsdag (27 april, of 26 als de 27e een zondag is),
+// zomer (juli en augustus), Dag van de Gebarentalen (23 september), pietenmuts 15 nov t/m 5 dec, kerstmuts 6 t/m 26 dec,
+// feesthoedje 27 dec t/m 1 jan.
 const HOED = {
   piet:'<path d="M24 46 Q14 24 46 14 Q82 6 102 26 Q108 38 96 42 Q62 30 24 46 Z" fill="#F2C230"/><path d="M24 46 Q62 30 96 42" stroke="#C99A12" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="56" cy="13" r="4" fill="#C99A12"/><path d="M86 28 Q96 6 116 -2 Q112 12 100 22 Q94 28 88 32 Z" fill="#D6455D"/><path d="M90 28 Q100 10 112 2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>',
   kerst:'<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="#D6455D"/><rect x="27" y="32" width="66" height="10" rx="5" fill="#fff"/><circle cx="101" cy="26" r="6.5" fill="#fff"/>',
-  feest:'<defs><clipPath id="pipFeestClip"><path d="M34 40 Q60 28 86 38 L66 -10 Z"/></clipPath></defs><path d="M34 40 Q60 28 86 38 L66 -10 Z" fill="#2BB5A0"/><g clip-path="url(#pipFeestClip)" stroke="#fff" stroke-width="5"><path d="M20 22 L100 8 M20 34 L100 20 M20 10 L100 -4"/></g><circle cx="66" cy="-11" r="6.5" fill="#F2C230"/><path d="M33 40 Q60 28 87 38" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>'
+  feest:'<defs><clipPath id="pipFeestClip"><path d="M34 40 Q60 28 86 38 L66 -10 Z"/></clipPath></defs><path d="M34 40 Q60 28 86 38 L66 -10 Z" fill="#2BB5A0"/><g clip-path="url(#pipFeestClip)" stroke="#fff" stroke-width="5"><path d="M20 22 L100 8 M20 34 L100 20 M20 10 L100 -4"/></g><circle cx="66" cy="-11" r="6.5" fill="#F2C230"/><path d="M33 40 Q60 28 87 38" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>',
+  jarig:'<g transform="rotate(-14 60 32)"><path d="M40 34 L60 -8 L80 34 Z" fill="#D6455D"/><circle cx="52" cy="22" r="3" fill="#fff"/><circle cx="64" cy="12" r="3" fill="#fff"/><circle cx="67" cy="27" r="3" fill="#fff"/><circle cx="60" cy="-9" r="6" fill="#F2C230"/><rect x="38" y="31" width="44" height="6" rx="3" fill="#fff"/></g>',
+  koning:'<g transform="rotate(-8 60 30)"><path d="M38 38 L36 18 L47 28 L54 12 L60 24 L66 12 L73 28 L84 18 L82 38 Z" fill="#F28C28"/><rect x="37" y="32" width="46" height="7" rx="3" fill="#D9701A"/><circle cx="36" cy="17" r="3" fill="#F2C230"/><circle cx="54" cy="11" r="3" fill="#F2C230"/><circle cx="66" cy="11" r="3" fill="#F2C230"/><circle cx="84" cy="17" r="3" fill="#F2C230"/></g>',
+  zomer:'<g transform="rotate(-6 60 31)"><path d="M28 34 L38 31 M82 31 L92 34" stroke="#1D1B3B" stroke-width="3" stroke-linecap="round"/><rect x="37" y="25" width="20" height="12" rx="5" fill="#1D1B3B"/><rect x="63" y="25" width="20" height="12" rx="5" fill="#1D1B3B"/><path d="M57 30 h6" stroke="#1D1B3B" stroke-width="3"/><path d="M41 28 h5 M67 28 h5" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/></g>'
 };
+// Wat achter of naast Pip komt (niet op het hoofd).
+const PASEN_OREN = '<g transform="rotate(-14 44 14)"><ellipse cx="44" cy="12" rx="9" ry="22" fill="var(--accent)"/><ellipse cx="44" cy="12" rx="4.5" ry="15" fill="var(--hand)"/></g><g transform="rotate(14 76 14)"><ellipse cx="76" cy="12" rx="9" ry="22" fill="var(--accent)"/><ellipse cx="76" cy="12" rx="4.5" ry="15" fill="var(--hand)"/></g>';
+const ZON = '<g><circle cx="104" cy="-8" r="7" fill="#F2C230"/><path d="M104 -20 v-3 M116 -8 h3 M92 -8 h-3 M112 -16 l2 -2 M96 -16 l-2 -2" stroke="#F2C230" stroke-width="2" stroke-linecap="round"/></g>';
+const VLAGGEN = '<path d="M-4 0 Q60 30 124 0" stroke="#8C6A3F" stroke-width="1.5" fill="none"/>' + [[6,'#D6455D'],[24,'#F2C230'],[42,'#2BB5A0'],[60,'#F28C28'],[78,'#2BB5A0'],[96,'#F2C230'],[114,'#D6455D']].map(([x, c]) => { const y = Math.round(15 * (1 - ((x - 60) / 64) ** 2) * 10) / 10; return `<path d="M${x - 7} ${y} L${x + 7} ${y} L${x} ${y + 12} Z" fill="${c}"/>`; }).join('');
+const APPLAUS_LIJNEN = '<path d="M-8 22 q-4 6 0 12 M-14 18 q-6 10 0 20 M128 22 q4 6 0 12 M134 18 q6 10 0 20" stroke="#F2C230" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
 const CONFETTI = '<g><rect x="8" y="14" width="6" height="3" fill="#F2C230" transform="rotate(30 11 15)"/><rect x="104" y="40" width="6" height="3" fill="#2BB5A0" transform="rotate(-25 107 41)"/><rect x="16" y="52" width="5" height="3" fill="#D6455D" transform="rotate(60 18 53)"/><circle cx="100" cy="12" r="2.5" fill="#D6455D"/><circle cx="24" cy="4" r="2" fill="#2BB5A0"/><rect x="110" y="66" width="5" height="3" fill="#F2C230" transform="rotate(15 112 67)"/></g>';
-function hoedje(){
-  const d = nu(), m = d.getMonth(), dag = d.getDate();
+const geldigJarig = v => typeof v === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
+// Eerste paasdag (Gregoriaanse kalender, methode van Meeus).
+function paasdag(j){
+  const a = j % 19, b = Math.floor(j / 100), c = j % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const maand = Math.floor((h + l - 7 * m + 114) / 31), dag = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(j, maand - 1, dag, 12);
+}
+// Welke versiering vandaag? Geeft een sleutel terug, of null.
+function feestdag(){
+  const d = nu(), m = d.getMonth(), dag = d.getDate(), j = d.getFullYear();
+  const mmdd = String(m + 1).padStart(2, '0') + '-' + String(dag).padStart(2, '0');
+  // Jarig op 29 februari? Dan in andere jaren op 28 februari.
+  const schrikkel = new Date(j, 1, 29).getMonth() === 1;
+  if(SET.jarig && (SET.jarig === mmdd || (SET.jarig === '02-29' && !schrikkel && mmdd === '02-28'))) return 'jarig';
+  const p = paasdag(j), vanaf = new Date(j, p.getMonth(), p.getDate() - 2), tot = new Date(j, p.getMonth(), p.getDate() + 1, 23);
+  if(d >= vanaf && d <= tot) return 'pasen';
+  const kd = new Date(j, 3, 27).getDay() === 0 ? 26 : 27;
+  if(m === 3 && dag === kd) return 'koning';
+  if(m === 8 && dag === 23) return 'gebaren';
+  if(m === 6 || m === 7) return 'zomer';
   if((m === 10 && dag >= 15) || (m === 11 && dag <= 5)) return 'piet';
   if(m === 11 && dag <= 26) return 'kerst';
   if((m === 11 && dag >= 27) || (m === 0 && dag === 1)) return 'feest';
@@ -617,14 +653,17 @@ function pipSvg(m){
   }[m];
   // De animatie zit op de buitenste groep, de plek op de binnenste; anders overschrijft de animatie de plek.
   const hand = (x, y, cls) => `<g class="${cls || ''}"><g transform="translate(${x} ${y})"><ellipse rx="10" ry="12" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/><path d="M-4 -10 v-6 M1 -11 v-7 M6 -9 v-5" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></g></g>`;
-  const hands = m === 'super' ? hand(14, 34, 'pip-up') + hand(106, 34, 'pip-up pip-up2')
+  const f = feestdag();
+  const applaus = f === 'gebaren' && m !== 'mist';
+  const hands = applaus ? APPLAUS_LIJNEN + hand(6, 30, 'pip-klap') + hand(114, 30, 'pip-klap pip-klap2')
+    : m === 'super' ? hand(14, 34, 'pip-up') + hand(106, 34, 'pip-up pip-up2')
     : m === 'mist' ? hand(9, 88) + hand(111, 88)
     : m === 'twijfel' ? hand(8, 74, 'pip-left') + '<g transform="translate(98 70) rotate(-20)"><ellipse rx="10" ry="12" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/></g>'
     : hand(8, 74, 'pip-left') + `<g class="pip-wave">${hand(106, 44)}</g>`;
-  const sparks = m === 'super' ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="var(--warn)"/>' : '';
+  const sparks = m === 'super' && !applaus ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="var(--warn)"/>' : '';
   return `<svg class="pip pip-${m}" viewBox="0 0 120 120" role="img" aria-label="Pip kijkt ${({super:'heel blij',blij:'blij',nieuw:'vrolijk',twijfel:'een beetje bezorgd',mist:'verdrietig'})[m]}">
-    ${hoedje() === 'feest' ? CONFETTI : ''}${sparks}<g class="pip-body"><ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
-    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${hoedje() ? HOED[hoedje()] : ''}</g>${hands}</svg>`;
+    ${f === 'feest' || f === 'jarig' ? CONFETTI : ''}${f === 'gebaren' ? VLAGGEN : ''}${f === 'zomer' ? ZON : ''}${sparks}<g class="pip-body">${f === 'pasen' ? PASEN_OREN : ''}<ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
+    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${HOED[f] || ''}</g>${hands}</svg>`;
 }
 function dagPick(arr){ return arr[Math.floor(Date.now() / DAY) % arr.length]; }
 function pipInfo(){
@@ -643,11 +682,20 @@ function pipInfo(){
   else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is groen.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
   const st = streak();
   const nd = nu();
-  if((nd.getMonth() === 11 && nd.getDate() === 31) || (nd.getMonth() === 0 && nd.getDate() === 1)){
-    if(m !== 'mist') m = 'super';
-    t = nd.getMonth() === 11 ? 'Fijne oudejaarsavond! Op naar een nieuw jaar vol gebaren.' : 'Gelukkig nieuwjaar! Op naar nog meer gebaren.';
+  const f = feestdag(), p = paasdag(nd.getFullYear());
+  const feestTekst = (nd.getMonth() === 11 && nd.getDate() === 31) ? 'Fijne oudejaarsavond! Op naar een nieuw jaar vol gebaren.'
+    : (nd.getMonth() === 0 && nd.getDate() === 1) ? 'Gelukkig nieuwjaar! Op naar nog meer gebaren.'
+    : f === 'jarig' ? 'Gefeliciteerd met je verjaardag! Vandaag mag je van mij ook een taartje.'
+    : f === 'koning' ? 'Fijne Koningsdag! Oranje boven, gebaren erbij.'
+    : f === 'gebaren' ? 'Vandaag vieren we gebarentaal over de hele wereld! Applaus voor jou.'
+    : f === 'pasen' ? (nd < p ? 'Bijna Pasen! Jij zoekt straks de eieren, ik zoek de gebaren.' : 'Vrolijk Pasen! Jij zoekt de eieren, ik zoek de gebaren.')
+    : null;
+  if(feestTekst){
+    if(m !== 'mist' && f !== 'pasen') m = 'super';
+    t = feestTekst;
     return {m, t, c, n, todo, act};
   }
+  if(f === 'zomer' && m === 'blij') t = dagPick([t, t, 'Lekker weer om even te oefenen. Zonnebril op en gaan!']);
   if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
   return {m, t, c, n, todo, act};
@@ -721,7 +769,16 @@ function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
     <div><p><b>Opfrissen na</b></p><p class="muted small">Een woord dat je kent, wordt oranje als je het zo lang niet hebt geoefend. Zo zie je wat je moet herhalen om alles groen te houden.</p></div>
     <div class="chips">${HERHAAL.map(([d, t]) => `<button class="chip" data-a="herhaal" data-v="${d}" aria-pressed="${SET.herhaal === d}">${t}</button>`).join('')}</div>
+    <div><p><b>Verjaardag</b></p><p class="muted small">Op deze dag viert Pip je verjaardag met een feesthoedje. Niet verplicht.</p></div>
+    ${jarigKeuze()}
     <p class="muted small">App bijgewerkt op ${esc(fmtDate(BIJGEWERKT + 'T12:00:00'))}</p></section>`;
+}
+const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+function jarigKeuze(){
+  const [mm, dd] = SET.jarig ? SET.jarig.split('-').map(Number) : [0, 0];
+  return `<div class="jarig-row"><select data-jarig="d" aria-label="Dag"><option value="0">Dag</option>${Array.from({length:31}, (_, i) => `<option value="${i + 1}" ${dd === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+    <select data-jarig="m" aria-label="Maand"><option value="0">Maand</option>${MAANDEN.map((t, i) => `<option value="${i + 1}" ${mm === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${SET.jarig ? '<button class="btn ghost sm" data-a="jarig-wis">Wissen</button>' : ''}</div>`;
 }
 function listCard(l){
   const lc = counts(l.words), d = daysSince(lastPracticed(l));
@@ -989,6 +1046,7 @@ $app.addEventListener('click', e => {
     case 'advent-sluit': S.advent = null; break;  // hele kalender inklappen
     case 'luik': openLuikje(+v); return;
     case 'herhaal': SET.herhaal = +v; saveSettings(); break;
+    case 'jarig-wis': SET.jarig = ''; saveSettings(); break;
     case 'toggle-actief': if(l){ l.actief = !l.actief; save(); } break;
     case 'pip-start': { const items = pipRonde(pipInfo()); if(items.length){ S.msg = null; startQuiz(items); return; } break; }
     case 'home': S.view = 'home'; S.confirm = null; S.editWord = null; S.rename = false; S.newList = false; S.quiz = null; window.scrollTo(0,0); break;
@@ -1124,6 +1182,14 @@ function saveWordFields(wid){
 $app.addEventListener('change', e => {
   const el = e.target;
   if(el.dataset && el.dataset.autoword && S.editWord) saveWordFields(S.editWord);
+  if(el.dataset && el.dataset.jarig){
+    const d = +$app.querySelector('[data-jarig="d"]').value, m = +$app.querySelector('[data-jarig="m"]').value;
+    if(d && m){
+      const max = [31,29,31,30,31,30,31,31,30,31,30,31][m - 1];
+      if(d > max){ toast(MAANDEN[m - 1] + ' heeft maar ' + max + ' dagen.', true); render(); return; }
+      SET.jarig = String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); saveSettings(); render();
+    }
+  }
   if(el.dataset && el.dataset.link){
     const l = S.lists.get(S.listId), w = l && l.words.find(x => x.id === S.editWord);
     const k = w && w.links.find(x => x.id === el.dataset.link);
