@@ -274,8 +274,17 @@ const ADVENT = [[842,'december'],[2453,'pepernoten'],[2459,'chocoladeletter'],[7
   [2478,'kerstbal'],[2480,'lichtje'],[2145000208,'Kerst']];
 let ADV = {};             // {jaar: {open:[dagnummers], lijst:lijst-id}}
 // Testen: open de app met #test-7 achter het adres, dan doet hij alsof het 7 december is.
-const testDag = () => { const m = /^#test-(\d{1,2})$/.exec(location.hash || ''); return m && +m[1] >= 1 && +m[1] <= 31 ? +m[1] : null; };
-const nu = () => { const t = testDag(); if(t){ const d = new Date(); return new Date(d.getFullYear(), 11, t, 12); } return new Date(window.__nmgTestDatum || Date.now()); };
+// Of met #test-01-01 (maand-dag) voor een andere datum.
+function testDatum(){
+  const h = location.hash || '', j = new Date().getFullYear();
+  let m = /^#test-(\d{1,2})$/.exec(h);
+  if(m && +m[1] >= 1 && +m[1] <= 31) return new Date(j, 11, +m[1], 12);
+  m = /^#test-(\d{1,2})-(\d{1,2})$/.exec(h);
+  if(m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return new Date(+m[1] === 1 ? j + 1 : j, +m[1] - 1, +m[2], 12);
+  return null;
+}
+const testDag = () => { const d = testDatum(); return d ? d.toLocaleDateString('nl-NL', {day:'numeric', month:'long'}) : null; };
+const nu = () => testDatum() || new Date(window.__nmgTestDatum || Date.now());
 function adventVandaag(){ const d = nu(); return d.getMonth() === 11 && d.getDate() <= 26 ? {jaar:d.getFullYear(), dag:d.getDate()} : null; }
 function adventJaar(j){ if(!ADV[j]) ADV[j] = {open:[], lijst:null}; return ADV[j]; }
 function saveAdvent(){ try{ localStorage.setItem(LS_ADVENT, JSON.stringify(ADV)); }catch(e){} }
@@ -577,7 +586,20 @@ function viewRestore(){
   return h;
 }
 /* ---------- Pip: het figuurtje dat laat zien hoe het gaat ---------- */
-const MUTS = '<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="#D6455D"/><rect x="27" y="32" width="66" height="10" rx="5" fill="#fff"/><circle cx="101" cy="26" r="6.5" fill="#fff"/>';
+// Feesthoedjes: pietenmuts 15 nov t/m 5 dec, kerstmuts 6 t/m 26 dec, feesthoedje 27 dec t/m 1 jan.
+const HOED = {
+  piet:'<path d="M24 46 Q14 24 46 14 Q82 6 102 26 Q108 38 96 42 Q62 30 24 46 Z" fill="#F2C230"/><path d="M24 46 Q62 30 96 42" stroke="#C99A12" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="56" cy="13" r="4" fill="#C99A12"/><path d="M86 28 Q96 6 116 -2 Q112 12 100 22 Q94 28 88 32 Z" fill="#D6455D"/><path d="M90 28 Q100 10 112 2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>',
+  kerst:'<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="#D6455D"/><rect x="27" y="32" width="66" height="10" rx="5" fill="#fff"/><circle cx="101" cy="26" r="6.5" fill="#fff"/>',
+  feest:'<defs><clipPath id="pipFeestClip"><path d="M34 40 Q60 28 86 38 L66 -10 Z"/></clipPath></defs><path d="M34 40 Q60 28 86 38 L66 -10 Z" fill="#2BB5A0"/><g clip-path="url(#pipFeestClip)" stroke="#fff" stroke-width="5"><path d="M20 22 L100 8 M20 34 L100 20 M20 10 L100 -4"/></g><circle cx="66" cy="-11" r="6.5" fill="#F2C230"/><path d="M33 40 Q60 28 87 38" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>'
+};
+const CONFETTI = '<g><rect x="8" y="14" width="6" height="3" fill="#F2C230" transform="rotate(30 11 15)"/><rect x="104" y="40" width="6" height="3" fill="#2BB5A0" transform="rotate(-25 107 41)"/><rect x="16" y="52" width="5" height="3" fill="#D6455D" transform="rotate(60 18 53)"/><circle cx="100" cy="12" r="2.5" fill="#D6455D"/><circle cx="24" cy="4" r="2" fill="#2BB5A0"/><rect x="110" y="66" width="5" height="3" fill="#F2C230" transform="rotate(15 112 67)"/></g>';
+function hoedje(){
+  const d = nu(), m = d.getMonth(), dag = d.getDate();
+  if((m === 10 && dag >= 15) || (m === 11 && dag <= 5)) return 'piet';
+  if(m === 11 && dag <= 26) return 'kerst';
+  if((m === 11 && dag >= 27) || (m === 0 && dag === 1)) return 'feest';
+  return null;
+}
 function pipSvg(m){
   const eyes = {
     super:'<path d="M38 58 q8 -9 16 0 M66 58 q8 -9 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -601,8 +623,8 @@ function pipSvg(m){
     : hand(8, 74, 'pip-left') + `<g class="pip-wave">${hand(106, 44)}</g>`;
   const sparks = m === 'super' ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="var(--warn)"/>' : '';
   return `<svg class="pip pip-${m}" viewBox="0 0 120 120" role="img" aria-label="Pip kijkt ${({super:'heel blij',blij:'blij',nieuw:'vrolijk',twijfel:'een beetje bezorgd',mist:'verdrietig'})[m]}">
-    ${sparks}<g class="pip-body"><ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
-    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${nu().getMonth() === 11 ? MUTS : ''}</g>${hands}</svg>`;
+    ${hoedje() === 'feest' ? CONFETTI : ''}${sparks}<g class="pip-body"><ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
+    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${hoedje() ? HOED[hoedje()] : ''}</g>${hands}</svg>`;
 }
 function dagPick(arr){ return arr[Math.floor(Date.now() / DAY) % arr.length]; }
 function pipInfo(){
@@ -620,6 +642,12 @@ function pipInfo(){
   else if(c.opfrissen >= Math.max(3, n * 0.25) || last >= 4){ m = 'twijfel'; t = c.opfrissen ? (c.opfrissen + ' ' + (c.opfrissen === 1 ? 'woord wordt' : 'woorden worden') + ' een beetje vergeten' + (fris ? ', vooral in "' + fris.name + '"' : '') + '. Even opfrissen?') : 'Het is al ' + last + ' dagen stil. Zullen we even oefenen?'; }
   else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is groen.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
   const st = streak();
+  const nd = nu();
+  if((nd.getMonth() === 11 && nd.getDate() === 31) || (nd.getMonth() === 0 && nd.getDate() === 1)){
+    if(m !== 'mist') m = 'super';
+    t = nd.getMonth() === 11 ? 'Fijne oudejaarsavond! Op naar een nieuw jaar vol gebaren.' : 'Gelukkig nieuwjaar! Op naar nog meer gebaren.';
+    return {m, t, c, n, todo, act};
+  }
   if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
   return {m, t, c, n, todo, act};
@@ -711,7 +739,7 @@ function listCard(l){
 function viewHome(){
   const lists = sortedLists();
   let h = `<header class="row between"><div class="brand"><div class="mark">${HAND}</div><div><h1>NmG Oefenen</h1><p class="muted small">Gebaren oefenen met je eigen woordenlijsten</p></div></div>`;
-  h += `</header>` + (testDag() ? `<div class="note err"><span><b>Testmodus:</b> de app doet alsof het ${testDag()} december is. Wat je hier opent, wordt in deze browser bewaard.</span></div>` : '') + msgHtml() + adventHtml();
+  h += `</header>` + (testDag() ? `<div class="note err"><span><b>Testmodus:</b> de app doet alsof het ${testDag()} is. Wat je hier opent, wordt in deze browser bewaard.</span></div>` : '') + msgHtml() + adventHtml();
   if(!lists.length){
     h += `<section class="panel empty"><div class="pip-fig">${pipSvg('nieuw')}</div><h2>Hoi, ik ben Pip!</h2>
       <p class="muted" style="max-width:32em">Maak een lijst, zet er de woorden in die je wilt oefenen en begin. Ik houd bij hoe het gaat en help je om alles groen te houden.</p>
