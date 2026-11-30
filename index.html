@@ -199,6 +199,28 @@ a.alt{color:var(--accent); font-weight:700}
 .wd.today.ok i{border-style:solid; border-color:var(--fris)}
 
 /* Aan/uit-schakelaar */
+.advent{background:var(--surface); border:2px solid var(--line); border-radius:16px; overflow:hidden}
+.advent.klaar{border-color:var(--fris)}
+.adv-kop{font:inherit; color:inherit; background:transparent; border:0; width:100%; display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; text-align:left}
+.adv-kop:focus-visible{outline:3px solid var(--hand); outline-offset:-3px}
+.adv-ico{width:28px; height:28px; color:var(--fris); flex:none}
+.advent.klaar .adv-ico{animation:pip-bob 1.6s ease-in-out infinite}
+.adv-txt{display:flex; flex-direction:column; flex:1; min-width:0}
+.adv-pijl{color:var(--muted); font-size:1.2rem}
+.adv-grid{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px; padding:4px 16px 16px}
+.luik{font:inherit; aspect-ratio:1; border-radius:12px; border:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:4px; min-width:0}
+.luik .groot{font-family:var(--f-display); font-weight:800; font-size:1.3rem}
+.luik .nr{font-size:.7rem; opacity:.8}
+.luik .wd{font-size:.78rem; font-weight:700; line-height:1.1; text-align:center; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto; max-width:100%}
+.luik.dicht{background:var(--accent); color:var(--accent-ink)}
+.luik.dicht.later{opacity:.45}
+.luik.vandaag{background:var(--fris); color:#fff; box-shadow:0 0 0 3px var(--fris-soft)}
+.luik.open{background:var(--accent-soft); color:var(--ink)}
+.luik.gekozen{outline:3px solid var(--fris); outline-offset:1px}
+.luik:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
+.adv-open{margin:0 16px 16px; background:var(--surface-2); border-radius:12px; padding:16px; text-align:center; display:flex; flex-direction:column; gap:10px; align-items:center}
+.adv-woord{font-family:var(--f-display); font-weight:800; font-size:clamp(1.8rem, 6vw, 2.6rem); line-height:1.1}
+@media (max-width:560px){ .adv-grid{grid-template-columns:repeat(4, minmax(0,1fr))} }
 .switch{flex:none; width:58px; height:34px; border-radius:99px; border:0; background:var(--new); position:relative; cursor:pointer; padding:0}
 .switch span{position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s}
 .switch[aria-checked="true"]{background:var(--good)}
@@ -230,7 +252,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-11-29';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-11-30';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -242,6 +264,18 @@ const HERHAAL = [[7,'1 week'],[14,'2 weken'],[30,'1 maand'],[90,'3 maanden'],[0,
 const DAY = 86400000;
 const SET = {herhaal:14};
 let DAGEN = {};           // 'jjjj-mm-dd' -> aantal beantwoorde kaarten die dag
+/* Adventkalender: 1 t/m 24 december, zichtbaar t/m 26 december. Woord en gebaar bij het Gebarencentrum. */
+const LS_ADVENT = 'nmg-oefenen-advent';
+const ADVENT_LIJST = 'Winter en feestdagen';
+const ADVENT = [[842,'december'],[2453,'pepernoten'],[2459,'chocoladeletter'],[778,'schoen'],[3344,'Sinterklaas'],[2145001856,'pakje'],
+  [829,'winter'],[882,'koud'],[884,'sneeuw'],[2144994046,'sneeuwvlokken'],[886,'sneeuwpop'],[896,'muts'],[2172,'sjaal'],[3245,'handschoenen'],
+  [890,'ijs'],[893,'schaatsen'],[888,'slee'],[2145007672,'warme chocolademelk'],[914,'open haard'],[3089,'kerstvakantie'],[2472,'kerstboom'],
+  [2478,'kerstbal'],[2480,'lichtje'],[2145000208,'Kerst']];
+let ADV = {};             // {jaar: {open:[dagnummers], lijst:lijst-id}}
+const nu = () => new Date(window.__nmgTestDatum || Date.now());  // __nmgTestDatum alleen om te testen
+function adventVandaag(){ const d = nu(); return d.getMonth() === 11 && d.getDate() <= 26 ? {jaar:d.getFullYear(), dag:d.getDate()} : null; }
+function adventJaar(j){ if(!ADV[j]) ADV[j] = {open:[], lijst:null}; return ADV[j]; }
+function saveAdvent(){ try{ localStorage.setItem(LS_ADVENT, JSON.stringify(ADV)); }catch(e){} }
 const DAG_MIN = 5;        // zoveel kaarten per dag en de dag telt mee voor je reeks
 const MIJLPALEN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-ink)" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>';
@@ -331,6 +365,7 @@ function load(){
   try{ const st = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if(typeof st.herhaal === 'number') SET.herhaal = st.herhaal; }catch(e){}
   try{ const kp = JSON.parse(localStorage.getItem(LS_KOPPEL) || 'null'); if(kp && Date.now() - kp.t < 30 * 60000) S.pending = {l:kp.l, w:kp.w}; }catch(e){}
   try{ const dg = JSON.parse(localStorage.getItem(LS_DAGEN) || '{}'); if(dg && typeof dg === 'object') DAGEN = dg; }catch(e){}
+  try{ const av = JSON.parse(localStorage.getItem(LS_ADVENT) || '{}'); if(av && typeof av === 'object') ADV = av; }catch(e){}
   // Vraag de browser om de gegevens niet zelf op te ruimen.
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 }
@@ -351,7 +386,7 @@ function saveSettings(){ try{ localStorage.setItem(LS_SET, JSON.stringify(SET));
 function lastBackup(){ try{ return localStorage.getItem(LS_BACKUP); }catch(e){ return null; } }
 
 /* ---------- back-up en herstelpunten ---------- */
-const snapshot = () => ({app:'nmg-oefenen', versie:1, gemaakt:new Date().toISOString(), instellingen:{...SET}, dagen:{...DAGEN}, lijsten:sortedLists()});
+const snapshot = () => ({app:'nmg-oefenen', versie:1, gemaakt:new Date().toISOString(), instellingen:{...SET}, dagen:{...DAGEN}, advent:JSON.parse(JSON.stringify(ADV)), lijsten:sortedLists()});
 const fmtTijd = iso => { try{ return new Date(iso).toLocaleString('nl-NL', {weekday:'short', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'}); }catch(e){ return iso; } };
 function samenvatting(data){
   const ls = data.lijsten || [];
@@ -382,6 +417,15 @@ function zetTerug(data){
   save();
   if(data.instellingen && typeof data.instellingen.herhaal === 'number'){ SET.herhaal = data.instellingen.herhaal; saveSettings(); }
   if(data.dagen && typeof data.dagen === 'object'){ for(const [k, v] of Object.entries(data.dagen)) if(/^\d{4}-\d\d-\d\d$/.test(k)) DAGEN[k] = Math.max(DAGEN[k] || 0, +v || 0); saveDagen(); }
+  if(data.advent && typeof data.advent === 'object'){
+    for(const [j, v] of Object.entries(data.advent)){
+      if(!/^\d{4}$/.test(j) || !v || !Array.isArray(v.open)) continue;
+      const a = adventJaar(j);
+      a.open = [...new Set([...a.open, ...v.open.map(Number).filter(n => n >= 1 && n <= 24)])];
+      if(v.lijst && S.lists.has(String(v.lijst))) a.lijst = String(v.lijst);
+    }
+    saveAdvent();
+  }
 }
 async function makeBackup(){
   const data = snapshot(), d = new Date(data.gemaakt);
@@ -530,6 +574,7 @@ function viewRestore(){
   return h;
 }
 /* ---------- Pip: het figuurtje dat laat zien hoe het gaat ---------- */
+const MUTS = '<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="#D6455D"/><rect x="27" y="32" width="66" height="10" rx="5" fill="#fff"/><circle cx="101" cy="26" r="6.5" fill="#fff"/>';
 function pipSvg(m){
   const eyes = {
     super:'<path d="M38 58 q8 -9 16 0 M66 58 q8 -9 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -554,7 +599,7 @@ function pipSvg(m){
   const sparks = m === 'super' ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="var(--warn)"/>' : '';
   return `<svg class="pip pip-${m}" viewBox="0 0 120 120" role="img" aria-label="Pip kijkt ${({super:'heel blij',blij:'blij',nieuw:'vrolijk',twijfel:'een beetje bezorgd',mist:'verdrietig'})[m]}">
     ${sparks}<g class="pip-body"><ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
-    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}</g>${hands}</svg>`;
+    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${nu().getMonth() === 11 ? MUTS : ''}</g>${hands}</svg>`;
 }
 function dagPick(arr){ return arr[Math.floor(Date.now() / DAY) % arr.length]; }
 function pipInfo(){
@@ -586,6 +631,55 @@ function pipRonde(info){
   shuffle(items).sort((a, b) => a.r - b.r);
   return items.slice(0, todo.length ? 20 : 10).map(({l, w}) => ({l, w}));
 }
+function adventLijst(jaar){
+  const a = adventJaar(jaar);
+  let l = a.lijst && S.lists.get(a.lijst);
+  if(!l) l = sortedLists().find(x => x.name === ADVENT_LIJST);
+  if(!l){ const id = mkId(); l = {id, name:ADVENT_LIJST, created:Date.now(), actief:false, words:[]}; S.lists.set(id, l); }
+  a.lijst = l.id;
+  return l;
+}
+// Luikje openen: woord met gebaar in de lijst "Winter en feestdagen" (die standaard niet meedoet).
+function openLuikje(dag){
+  const av = adventVandaag(); if(!av || dag < 1 || dag > 24) return;
+  if(dag > av.dag){ toast('Nog even geduld, dit luikje gaat open op ' + dag + ' december.', true); render(); return; }
+  const a = adventJaar(av.jaar), [gid, woord] = ADVENT[dag - 1];
+  if(!a.open.includes(dag)){
+    a.open.push(dag);
+    const l = adventLijst(av.jaar), url = GC + '/gloss/' + gid;
+    let w = l.words.find(x => x.w.trim().toLowerCase() === woord.toLowerCase());
+    if(!w){ w = normWord({w:woord, g:''}); l.words.push(w); }
+    if(!w.links.some(k => k.url === url)){ const k = normLink({url, label:''}); w.links.push(k); if(!w.mijn) w.mijn = k.id; }
+    save(); saveAdvent();
+  }
+  S.advent = {uit:true, dag};
+  render();
+}
+function adventHtml(){
+  const av = adventVandaag(); if(!av) return '';
+  const a = adventJaar(av.jaar), st = S.advent || {};
+  const tot = Math.min(av.dag, 24), klaar = !a.open.includes(tot) && av.dag <= 24;
+  const kop = av.dag > 24 ? 'Advent: fijne kerst!' : (klaar ? 'Advent: luikje ' + tot + ' staat klaar' : 'Advent: luikje ' + tot + ' is open');
+  const gemist = Array.from({length:tot}, (_, i) => i + 1).filter(d => d < tot && !a.open.includes(d)).length;
+  let h = `<section class="advent${st.uit ? ' uit' : ''}${klaar ? ' klaar' : ''}">
+    <button class="adv-kop" data-a="advent-toggle" aria-expanded="${!!st.uit}"><svg class="adv-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span class="adv-txt"><b>${kop}</b><span class="muted small">${st.uit ? 'Tik om in te klappen' : (gemist ? gemist + (gemist === 1 ? ' luikje' : ' luikjes') + ' nog niet geopend · tik om te openen' : 'Tik om de kalender te openen')}</span></span>
+      <span class="adv-pijl" aria-hidden="true">${st.uit ? '▴' : '▾'}</span></button>`;
+  if(st.uit){
+    h += `<div class="adv-grid">` + ADVENT.map(([, woord], i) => {
+      const d = i + 1, open = a.open.includes(d), toekomst = d > av.dag;
+      const cls = open ? 'open' : (d === tot && av.dag <= 24 ? 'vandaag' : (toekomst ? 'dicht later' : 'dicht'));
+      return `<button class="luik ${cls}${st.dag === d ? ' gekozen' : ''}" data-a="luik" data-v="${d}" aria-label="${open ? 'Luikje ' + d + ': ' + esc(woord) : 'Luikje ' + d + (toekomst ? ', nog dicht' : ', open maken')}">${open ? `<span class="nr">${d}</span><span class="wd">${esc(woord)}</span>` : `<span class="groot">${d}</span>`}</button>`;
+    }).join('') + `</div>`;
+    if(st.dag && a.open.includes(st.dag)){
+      const [gid, woord] = ADVENT[st.dag - 1];
+      h += `<div class="adv-open"><p class="muted small">${st.dag} december</p><p class="adv-woord">${esc(woord)}</p>
+        <div class="row" style="justify-content:center">${ext(GC + '/gloss/' + gid, 'btn primary', '▶ Bekijk gebaar')}<button class="btn ghost" data-a="advent-sluit">Sluiten</button></div>
+        <p class="muted small">Staat in je lijst "${ADVENT_LIJST}". Die lijst doet niet mee met je eigen oefening, tenzij je hem aanzet.</p></div>`;
+    }
+  }
+  return h + `</section>`;
+}
 function pipCard(info){
   const k = info.n ? (info.todo ? Math.min(20, info.todo) : Math.min(10, info.n)) : 0;
   return `<section class="pip-card"><div class="pip-fig">${pipSvg(info.m)}</div>
@@ -614,7 +708,7 @@ function listCard(l){
 function viewHome(){
   const lists = sortedLists();
   let h = `<header class="row between"><div class="brand"><div class="mark">${HAND}</div><div><h1>NmG Oefenen</h1><p class="muted small">Gebaren oefenen met je eigen woordenlijsten</p></div></div>`;
-  h += `</header>` + msgHtml();
+  h += `</header>` + msgHtml() + adventHtml();
   if(!lists.length){
     h += `<section class="panel empty"><div class="pip-fig">${pipSvg('nieuw')}</div><h2>Hoi, ik ben Pip!</h2>
       <p class="muted" style="max-width:32em">Maak een lijst, zet er de woorden in die je wilt oefenen en begin. Ik houd bij hoe het gaat en help je om alles groen te houden.</p>
@@ -860,6 +954,9 @@ $app.addEventListener('click', e => {
   const l = S.lists.get(S.listId);
   switch(a){
     case 'dismiss': S.msg = null; break;
+    case 'advent-toggle': S.advent = S.advent && S.advent.uit ? null : {uit:true, dag:null}; break;
+    case 'advent-sluit': S.advent = {uit:true, dag:null}; break;
+    case 'luik': openLuikje(+v); return;
     case 'herhaal': SET.herhaal = +v; saveSettings(); break;
     case 'toggle-actief': if(l){ l.actief = !l.actief; save(); } break;
     case 'pip-start': { const items = pipRonde(pipInfo()); if(items.length){ S.msg = null; startQuiz(items); return; } break; }
