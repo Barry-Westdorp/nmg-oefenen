@@ -873,7 +873,7 @@ function viewSetup(){
     <div class="chips">${lists.map(l => `<button class="chip" data-a="sel" data-id="${esc(l.id)}" aria-pressed="${S.setup.sel.has(l.id)}">${esc(l.name)} <span class="n">${l.words.length}</span></button>`).join('')}</div></section>`;
   const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige']];
   h += `<section class="panel"><h2>Welke woorden?</h2><div class="chips">${fopts.map(([v,t]) => `<button class="chip" data-a="sfilter" data-v="${v}" aria-pressed="${S.setup.filter===v}">${t}</button>`).join('')}</div></section>`;
-  const mopts = [[0,'Allemaal'],[10,'10'],[20,'20'],[40,'40']];
+  const mopts = [[0,'Allemaal'],[10,'10'],[20,'20'],[30,'30'],[40,'40'],[50,'50']];
   h += `<section class="panel"><h2>Hoeveel woorden?</h2><div class="chips">${mopts.map(([v,t]) => `<button class="chip" data-a="smax" data-v="${v}" aria-pressed="${S.setup.max===v}">${t}</button>`).join('')}</div></section>`;
   h += `<div class="row between"><span class="muted">${S.setup.sel.size ? (n ? plural(n,'woord','woorden') + ' in deze ronde' : 'Geen woorden die hierbij passen') : 'Kies minstens één lijst'}</span>
     <button class="btn primary big" data-a="start" ${n ? '' : 'disabled'}>Start</button></div>`;
