@@ -272,7 +272,9 @@ const ADVENT = [[842,'december'],[2453,'pepernoten'],[2459,'chocoladeletter'],[7
   [890,'ijs'],[893,'schaatsen'],[888,'slee'],[2145007672,'warme chocolademelk'],[914,'open haard'],[3089,'kerstvakantie'],[2472,'kerstboom'],
   [2478,'kerstbal'],[2480,'lichtje'],[2145000208,'Kerst']];
 let ADV = {};             // {jaar: {open:[dagnummers], lijst:lijst-id}}
-const nu = () => new Date(window.__nmgTestDatum || Date.now());  // __nmgTestDatum alleen om te testen
+// Testen: open de app met #test-7 achter het adres, dan doet hij alsof het 7 december is.
+const testDag = () => { const m = /^#test-(\d{1,2})$/.exec(location.hash || ''); return m && +m[1] >= 1 && +m[1] <= 31 ? +m[1] : null; };
+const nu = () => { const t = testDag(); if(t){ const d = new Date(); return new Date(d.getFullYear(), 11, t, 12); } return new Date(window.__nmgTestDatum || Date.now()); };
 function adventVandaag(){ const d = nu(); return d.getMonth() === 11 && d.getDate() <= 26 ? {jaar:d.getFullYear(), dag:d.getDate()} : null; }
 function adventJaar(j){ if(!ADV[j]) ADV[j] = {open:[], lijst:null}; return ADV[j]; }
 function saveAdvent(){ try{ localStorage.setItem(LS_ADVENT, JSON.stringify(ADV)); }catch(e){} }
@@ -708,7 +710,7 @@ function listCard(l){
 function viewHome(){
   const lists = sortedLists();
   let h = `<header class="row between"><div class="brand"><div class="mark">${HAND}</div><div><h1>NmG Oefenen</h1><p class="muted small">Gebaren oefenen met je eigen woordenlijsten</p></div></div>`;
-  h += `</header>` + msgHtml() + adventHtml();
+  h += `</header>` + (testDag() ? `<div class="note err"><span><b>Testmodus:</b> de app doet alsof het ${testDag()} december is. Wat je hier opent, wordt in deze browser bewaard.</span></div>` : '') + msgHtml() + adventHtml();
   if(!lists.length){
     h += `<section class="panel empty"><div class="pip-fig">${pipSvg('nieuw')}</div><h2>Hoi, ik ben Pip!</h2>
       <p class="muted" style="max-width:32em">Maak een lijst, zet er de woorden in die je wilt oefenen en begin. Ik houd bij hoe het gaat en help je om alles groen te houden.</p>
@@ -1119,6 +1121,7 @@ document.addEventListener('keydown', e => {
 load();
 dagelijksHerstelpunt();
 render();
+window.addEventListener('hashchange', () => render());
 
 // Offline werken: de app zelf wordt op het apparaat bewaard.
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
