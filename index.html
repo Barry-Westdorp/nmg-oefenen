@@ -279,6 +279,16 @@ body.slepen .drop-hint{display:flex; align-items:center; justify-content:center;
 .sel-grp{display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--line); padding-top:12px}
 .sel-grp b{font-size:1.05rem}
 select.kies{font:inherit; font-size:16px; color:var(--ink); background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:0 10px; min-height:46px; max-width:100%}
+/* Woorden verplaatsen en kopiëren */
+.naar{display:flex; flex-direction:column; gap:8px; width:100%; border-top:1px dashed var(--line); padding-top:14px}
+.naar .row select{flex:1 1 180px}
+.kiesbalk{position:sticky; top:8px; z-index:5; background:var(--surface); border:1.5px solid var(--accent); border-radius:var(--r); padding:12px 14px; display:flex; flex-direction:column; gap:10px; box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.kiesbalk .row select{flex:1 1 180px}
+button.word.kiesbaar{font:inherit; color:inherit; background:var(--surface); border:0; border-top:1px solid var(--line); width:100%; text-align:left; cursor:pointer}
+button.word.kiesbaar:first-child{border-top:0}
+button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
+.vink{flex:none; width:28px; height:28px; border-radius:8px; border:2px solid var(--line); display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-ink); background:var(--surface)}
+[aria-pressed="true"] > .vink{background:var(--accent); border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -336,7 +346,7 @@ const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const S = {
   lists:new Map(), view:'home', listId:null,
   newList:false, rename:false, bulk:false, editWord:null, wordFilter:'alle', confirm:null,
-  setup:{sel:new Set(), filter:'alle', max:0}, orden:false, grpEdit:null, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
+  setup:{sel:new Set(), filter:'alle', max:0}, kies:null, orden:false, grpEdit:null, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
 };
 
 let sleep = null, geenKlik = 0;   // slepen van lijsten en groepen (zie onderaan)
@@ -572,7 +582,7 @@ function render(opts){
   if(sleep && sleep.active){ sleep.later = true; return; }  // niet midden in het slepen opnieuw tekenen
   opts = opts || {};
   const keep = {}; let focusId = null, sS = null, sE = null;
-  $app.querySelectorAll('input[id], textarea[id]').forEach(el => { keep[el.id] = el.value; });
+  $app.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => { keep[el.id] = el.value; });
   const act = document.activeElement;
   if(act && act.id && $app.contains(act)){ focusId = act.id; try{ sS = act.selectionStart; sE = act.selectionEnd; }catch(e){} }
   $app.innerHTML = '<div class="wrap">' + view() + '</div>' + koppelBar() + (S.toast ? `<div class="toast${S.toast.err ? ' err' : ''}" role="status" aria-live="polite">${esc(S.toast.t)}</div>` : '');
@@ -978,6 +988,15 @@ function viewList(){
       ${['opfrissen','lastig','bijna','nieuw','gekend'].map(k => `<button class="chip" data-a="wfilter" data-v="${k}" aria-pressed="${fl===k}"><i class="dot d-${k}"></i>${ST[k]} <span class="n">${c[k]}</span></button>`).join('')}
     </div>`;
     const ws = l.words.filter(w => fl === 'alle' || status(w) === fl);
+    if(S.kies){
+      for(const id of [...S.kies]) if(!l.words.some(w => w.id === id)) S.kies.delete(id);
+      const n = S.kies.size, alle = ws.length && ws.every(w => S.kies.has(w.id));
+      h += `<div class="kiesbalk"><div class="row between"><b>${n ? plural(n, 'woord', 'woorden') + ' gekozen' : 'Tik op de woorden die je wilt verplaatsen of kopiëren'}</b>
+        <div class="row" style="gap:4px"><button class="btn ghost sm" data-a="kies-alle">${alle ? 'Niets kiezen' : 'Alles kiezen'}</button><button class="btn ghost sm" data-a="kies-stop">Annuleren</button></div></div>
+        ${S.lists.size > 1 ? `<div class="row">${naarKeuze(l, 'kies-naar')}<button class="btn" data-a="kies-cp"${n ? '' : ' disabled'}>Kopiëren</button><button class="btn primary" data-a="kies-mv"${n ? '' : ' disabled'}>Verplaatsen</button></div>` : '<p class="muted small">Maak eerst nog een lijst, dan kun je woorden daarheen zetten.</p>'}</div>`;
+    } else if(l.words.length > 1 && S.lists.size > 1 && !S.editWord){
+      h += `<div class="row" style="justify-content:flex-end;margin-top:-4px"><button class="btn ghost sm" data-a="kies-start">Selecteren</button></div>`;
+    }
     if(!ws.length) h += `<p class="muted">Geen woorden met deze status.</p>`;
     else h += `<div class="words">` + ws.map(w => wordRow(w)).join('') + `</div>`;
     h += `</section>`;
@@ -1025,11 +1044,18 @@ function wordRow(w){
           <div class="row" style="flex-wrap:nowrap;width:100%"><input type="text" inputmode="url" class="url" style="flex:1" id="lk-url-${id}" data-autosave="1" placeholder="Houd je vinger hier en kies Plak" autocomplete="off" autocapitalize="off" aria-label="Link van het gebaar"><button class="btn" type="submit">Bewaar</button></div>
           <p class="muted small">Na het plakken wordt het gebaar meteen bewaard.</p></div></form>
       </div>
+      ${S.lists.size > 1 ? `<div class="naar"><h3 style="font-size:1.05rem">Op een andere lijst zetten</h3>
+        <div class="row">${naarKeuze(S.lists.get(S.listId), 'naar-' + id)}<button type="button" class="btn" data-a="woord-cp" data-id="${id}">Kopiëren</button><button type="button" class="btn" data-a="woord-mv" data-id="${id}">Verplaatsen</button></div>
+        <p class="muted small">Kopiëren zet het woord er ook bij; het blijft hier staan. Verplaatsen haalt het hier weg.</p></div>` : ''}
       <div class="row" style="width:100%;justify-content:flex-end"><span class="muted small" style="margin-right:auto">Wijzigingen worden vanzelf bewaard.</span><button type="button" class="btn primary" data-a="edit-done">Klaar</button></div>
     </div>`;
   }
   if(S.confirm === 'word:' + w.id){
     return `<div class="word confirm" style="border-radius:0"><span>"${esc(w.w)}" verwijderen?</span><div class="row"><button class="btn sm danger solid" data-a="confirm-yes">Verwijderen</button><button class="btn sm" data-a="confirm-no">Nee</button></div></div>`;
+  }
+  if(S.kies){
+    const aan = S.kies.has(w.id);
+    return `<button type="button" class="word kiesbaar" data-a="kies-w" data-id="${esc(w.id)}" aria-pressed="${aan}"><span class="vink" aria-hidden="true">${aan ? '✓' : ''}</span><span class="txt"><b>${esc(w.w)}</b>${w.g ? `<span class="muted small" style="display:block">${esc(w.g)}</span>` : ''}</span><span class="tag t-${s}">${ST[s]}</span></button>`;
   }
   const mk = mijnLink(w);
   const gebaar = mk
@@ -1170,6 +1196,39 @@ function createList(name){
   S.lists.set(id, {id, name, created:Date.now(), actief:true, groep:null, volg:nieuweVolg(null), words:[]});
   save(); return id;
 }
+// Woorden naar een andere lijst: verplaatsen of als losse kopie erbij zetten.
+// Staat een woord daar al, dan komt er geen dubbel woord; alleen nieuwe gebaarlinks worden toegevoegd.
+function zetWoorden(van, ids, naarId, verplaats){
+  const naar = S.lists.get(naarId); if(!van || !naar || van === naar) return null;
+  if(verplaats) maakHerstelpunt('Voor verplaatsen naar "' + naar.name + '"');
+  let nieuw = 0, samen = 0;
+  const eerste = van.words.find(x => x.id === ids[0]), naam = eerste ? eerste.w : '';
+  for(const id of ids){
+    const w = van.words.find(x => x.id === id); if(!w) continue;
+    const k = w.w.trim().toLowerCase(), daar = naar.words.find(x => x.w.trim().toLowerCase() === k);
+    if(daar){
+      for(const lk of w.links) if(!daar.links.some(x => x.url === lk.url)) daar.links.push(normLink({url:lk.url, label:lk.label}));
+      if(!daar.mijn && daar.links[0]) daar.mijn = daar.links[0].id;
+      if(!daar.g && w.g) daar.g = w.g;
+      samen++;
+    } else {
+      const kopie = normWord(JSON.parse(JSON.stringify(w)));
+      kopie.id = mkId();
+      const oud = kopie.mijn; kopie.links = kopie.links.map(lk => { const n = {...lk, id:mkId()}; if(lk.id === oud) kopie.mijn = n.id; return n; });
+      naar.words.push(kopie); nieuw++;
+    }
+    if(verplaats) van.words = van.words.filter(x => x.id !== id);
+  }
+  save();
+  const n = nieuw + samen;
+  let t = (n === 1 ? '"' + naam + '"' : plural(n, 'woord', 'woorden')) + (verplaats ? ' verplaatst' : ' gekopieerd') + ' naar "' + naar.name + '".';
+  if(samen) t += n === 1 ? ' Het stond er al; de gebaren zijn samengevoegd.' : ' ' + (samen === 1 ? 'Eén stond' : samen + ' stonden') + ' er al; ' + (samen === 1 ? 'dat is' : 'die zijn') + ' samengevoegd.';
+  return t;
+}
+function naarKeuze(l, selId){
+  const ls = sortedLists().filter(x => x.id !== l.id);
+  return `<select class="kies" id="${selId}" aria-label="Naar welke lijst?"><option value="">Kies een lijst…</option>${ls.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${groepVan(x) ? ' (' + esc(GROEPEN.find(g => g.id === groepVan(x)).name) + ')' : ''}</option>`).join('')}</select>`;
+}
 function addWords(l, items){
   const have = new Set(l.words.map(w => w.w.trim().toLowerCase()));
   let added = 0, skipped = 0;
@@ -1195,6 +1254,28 @@ $app.addEventListener('click', e => {
     case 'herhaal': SET.herhaal = +v; saveSettings(); break;
     case 'jarig-wis': SET.jarig = ''; saveSettings(); break;
     case 'toggle-actief': if(l){ l.actief = !l.actief; save(); } break;
+    case 'woord-cp': case 'woord-mv': {
+      const sel = document.getElementById('naar-' + id), doel = sel && sel.value;
+      if(!doel){ toast('Kies eerst naar welke lijst.', true); if(sel) sel.focus(); break; }
+      if(!saveWordFields(id)) return;
+      const t = zetWoorden(l, [id], doel, a === 'woord-mv');
+      if(a === 'woord-mv'){ S.editWord = null; setPending(null); }
+      if(t) toast(t); break;
+    }
+    case 'kies-start': S.kies = new Set(); S.editWord = null; S.confirm = null; break;
+    case 'kies-stop': S.kies = null; break;
+    case 'kies-w': if(S.kies){ S.kies.has(id) ? S.kies.delete(id) : S.kies.add(id); } break;
+    case 'kies-alle': if(S.kies && l){
+      const ws = l.words.filter(w => S.wordFilter === 'alle' || status(w) === S.wordFilter);
+      const alle = ws.every(w => S.kies.has(w.id)); for(const w of ws) alle ? S.kies.delete(w.id) : S.kies.add(w.id);
+    } break;
+    case 'kies-cp': case 'kies-mv': {
+      const sel = document.getElementById('kies-naar'), doel = sel && sel.value;
+      if(!S.kies || !S.kies.size) break;
+      if(!doel){ toast('Kies eerst naar welke lijst.', true); if(sel) sel.focus(); break; }
+      const t = zetWoorden(l, [...S.kies], doel, a === 'kies-mv');
+      S.kies = null; if(t) toast(t); break;
+    }
     case 'orden': S.orden = true; S.newList = false; S.grpEdit = null; S.confirm = null; break;
     case 'orden-klaar': S.orden = false; S.grpEdit = null; S.confirm = null; break;
     case 'schuif': schuif(b.dataset.k, id, +v); break;
@@ -1230,7 +1311,7 @@ $app.addEventListener('click', e => {
       if(bron){ zetTerug(bron.data); S.view = 'home'; S.bestanden = null; toast('Teruggezet naar ' + fmtTijd(bron.data.gemaakt) + '.'); window.scrollTo(0,0); }
       S.confirm = null; break;
     }
-    case 'open': S.view = 'list'; S.listId = id; S.confirm = null; S.editWord = null; S.rename = false; S.wordFilter = 'alle'; S.msg = null; window.scrollTo(0,0); break;
+    case 'open': S.view = 'list'; S.listId = id; S.kies = null; S.confirm = null; S.editWord = null; S.rename = false; S.wordFilter = 'alle'; S.msg = null; window.scrollTo(0,0); break;
     case 'rename': S.rename = true; render({focus:'rn-name'}); return;
     case 'rename-cancel': S.rename = false; break;
     case 'bulk': S.bulk = !S.bulk; render({focus: S.bulk ? 'bk-text' : 'nw-woord'}); return;
