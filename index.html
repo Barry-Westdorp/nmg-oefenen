@@ -579,7 +579,7 @@ $file.addEventListener('change', async () => {
 
 /* ---------- weergave ---------- */
 function render(opts){
-  if(sleep && sleep.active){ sleep.later = true; return; }  // niet midden in het slepen opnieuw tekenen
+  if(sleep && sleep.active) return;  // niet midden in het slepen opnieuw tekenen; na het loslaten volgt render()
   opts = opts || {};
   const keep = {}; let focusId = null, sS = null, sE = null;
   $app.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => { keep[el.id] = el.value; });
@@ -682,7 +682,7 @@ function viewRestore(){
     <div class="row"><button class="btn primary" data-a="restore-file">Kies back-upbestanden</button></div>
     ${S.bestanden && S.bestanden.length ? `<div class="hps">` + S.bestanden.map(b => puntRij('file', b.id, b.data.gemaakt ? fmtTijd(b.data.gemaakt) : b.naam, b.naam, b.data)).join('') + `</div>` : ''}</section>`;
   h += `<section class="panel"><h2>Herstelpunten op dit apparaat</h2>
-    <p class="muted small">De app bewaart elke dag vanzelf een kopie, en ook vlak voor het terugzetten of verwijderen van een lijst. De laatste ${HP_MAX} blijven bewaard.</p>
+    <p class="muted small">De app bewaart elke dag vanzelf een kopie. Ook vlak voor grote wijzigingen: terugzetten, een lijst verwijderen of op nul zetten, woorden verplaatsen en een groep opheffen. De laatste ${HP_MAX} blijven bewaard.</p>
     ${hp.length ? `<div class="hps">` + hp.map(p => puntRij('hp', p.id, fmtTijd(p.data.gemaakt), p.reden, p.data)).join('') + `</div>` : '<p class="muted">Nog geen herstelpunten.</p>'}</section>`;
   return h;
 }
@@ -1210,6 +1210,8 @@ function zetWoorden(van, ids, naarId, verplaats){
       for(const lk of w.links) if(!daar.links.some(x => x.url === lk.url)) daar.links.push(normLink({url:lk.url, label:lk.label}));
       if(!daar.mijn && daar.links[0]) daar.mijn = daar.links[0].id;
       if(!daar.g && w.g) daar.g = w.g;
+      // Verplaatsen: de voortgang van het woord dat het meest geoefend is, blijft.
+      if(verplaats && w.goed + w.fout > daar.goed + daar.fout){ daar.goed = w.goed; daar.fout = w.fout; daar.reeks = w.reeks; daar.laatst = w.laatst; }
       samen++;
     } else {
       const kopie = normWord(JSON.parse(JSON.stringify(w)));
@@ -1512,6 +1514,12 @@ function toonDoel(doel){
   if(d.mark.parentNode !== doel.cont || d.mark.nextSibling !== ref) doel.cont.insertBefore(d.mark, ref);
 }
 function begin(d){
+  // Is het scherm intussen opnieuw getekend (bijv. omdat een melding verdween)? Pak dan de nieuwe tegel.
+  if(!d.el.isConnected){
+    const n = $app.querySelector(`[data-drag="${d.kind}"][data-id="${CSS.escape(d.id)}"]`);
+    if(!n){ sleep = null; return; }
+    d.el = n;
+  }
   d.active = true;
   const r = d.el.getBoundingClientRect(); d.r = r;
   d.mark = document.createElement('div'); d.mark.className = 'drop-mark'; d.mark.style.height = r.height + 'px';
