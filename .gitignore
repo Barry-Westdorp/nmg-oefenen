@@ -1,0 +1,5 @@
+# Bestandjes die de Mac zelf maakt
+.DS_Store
+
+# Opnamescript en demofilmpje: blijven alleen op deze Mac
+demo/
