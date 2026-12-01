@@ -301,7 +301,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-11-30';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-01';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -338,7 +338,7 @@ const testDag = () => { const d = testDatum(); return d ? d.toLocaleDateString('
 const nu = () => testDatum() || new Date(window.__nmgTestDatum || Date.now());
 function adventVandaag(){ const d = nu(); return d.getMonth() === 11 && d.getDate() <= 26 ? {jaar:d.getFullYear(), dag:d.getDate()} : null; }
 function adventJaar(j){ if(!ADV[j]) ADV[j] = {open:[], lijst:null}; return ADV[j]; }
-function saveAdvent(){ try{ localStorage.setItem(LS_ADVENT, JSON.stringify(ADV)); }catch(e){} }
+function saveAdvent(){ try{ const j = JSON.stringify(ADV); localStorage.setItem(LS_ADVENT, j); gezien[LS_ADVENT] = j; }catch(e){} }
 const DAG_MIN = 5;        // zoveel kaarten per dag en de dag telt mee voor je reeks
 const MIJLPALEN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-ink)" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>';
@@ -388,7 +388,7 @@ const telt = k => (DAGEN[k] || 0) >= DAG_MIN;
 function saveDagen(){
   const grens = dkey(Date.now() - 400 * DAY);
   for(const k of Object.keys(DAGEN)) if(k < grens) delete DAGEN[k];
-  try{ localStorage.setItem(LS_DAGEN, JSON.stringify(DAGEN)); }catch(e){}
+  try{ const j = JSON.stringify(DAGEN); localStorage.setItem(LS_DAGEN, j); gezien[LS_DAGEN] = j; }catch(e){}
 }
 // Dagen op rij: telt terug vanaf vandaag (of gisteren, als je vandaag nog niet genoeg hebt geoefend).
 function streak(){
@@ -429,7 +429,7 @@ const groepVan = l => (l.groep && GROEPEN.some(g => g.id === l.groep)) ? l.groep
 const inBak = gid => [...S.lists.values()].filter(l => groepVan(l) === gid).sort((a, b) => (a.volg - b.volg) || (a.created - b.created));
 const sortedLists = () => [...inBak(null), ...groepen().flatMap(g => inBak(g.id))];
 const nieuweVolg = gid => inBak(gid).reduce((m, l) => Math.max(m, l.volg), -1) + 1;
-function saveGroepen(){ try{ localStorage.setItem(LS_GROEPEN, JSON.stringify(GROEPEN)); }catch(e){} }
+function saveGroepen(){ try{ const j = JSON.stringify(GROEPEN); localStorage.setItem(LS_GROEPEN, j); gezien[LS_GROEPEN] = j; }catch(e){} }
 // Zet een lijst in een groep (of zonder groep: null), vóór een andere lijst of achteraan.
 function zetLijst(id, gid, voorId){
   const l = S.lists.get(id); if(!l) return;
@@ -466,14 +466,36 @@ const plural = (n, one, many) => n + ' ' + (n===1 ? one : many);
 const fmtDate = iso => { try{ return new Date(iso).toLocaleDateString('nl-NL', {day:'numeric', month:'long', year:'numeric'}); }catch(e){ return ''; } };
 
 /* ---------- opslag op dit apparaat ---------- */
+// Wat dit venster het laatst in de opslag heeft gezien (gelezen of zelf bewaard), per onderdeel.
+// Staat de app in twee vensters open (bijv. twee Safari-tabbladen), dan kan het andere venster
+// intussen iets hebben bewaard. ververs() leest dat eerst in, zodat dit venster het niet overschrijft.
+const gezien = {};
+const LEZERS = {
+  [LS]: raw => { const m = new Map(); if(raw) for(const l of JSON.parse(raw)) if(l && l.id) m.set(String(l.id), normList(l.id, l)); S.lists = m; },
+  [LS_SET]: raw => { const st = JSON.parse(raw || '{}'); SET.herhaal = typeof st.herhaal === 'number' ? st.herhaal : 14; SET.jarig = geldigJarig(st.jarig) ? st.jarig : ''; },
+  [LS_DAGEN]: raw => {
+    // Per dag telt het hoogste aantal: een telling wordt nooit kleiner.
+    const dg = JSON.parse(raw || '{}'); if(!dg || typeof dg !== 'object') return;
+    let meer = false;
+    for(const [k, v] of Object.entries(DAGEN)) if((+dg[k] || 0) < v){ dg[k] = v; meer = true; }
+    DAGEN = dg; if(meer) saveDagen();
+  },
+  [LS_ADVENT]: raw => { const av = JSON.parse(raw || '{}'); if(av && typeof av === 'object') ADV = av; },
+  [LS_GROEPEN]: raw => { const gr = JSON.parse(raw || '[]'); if(Array.isArray(gr)) GROEPEN = gr.filter(g => g && g.id).map(normGroep); },
+};
+function ververs(){
+  let anders = false;
+  for(const [k, lees] of Object.entries(LEZERS)){
+    let raw; try{ raw = localStorage.getItem(k); }catch(e){ continue; }
+    if(raw === gezien[k]) continue;
+    gezien[k] = raw; anders = true;
+    try{ lees(raw); }catch(e){ if(k === LS) S.msg = {t:'Je lijsten konden niet worden gelezen.', err:true}; }
+  }
+  return anders;
+}
 function load(){
-  try{ const raw = localStorage.getItem(LS); if(raw){ for(const l of JSON.parse(raw)) if(l && l.id) S.lists.set(String(l.id), normList(l.id, l)); } }
-  catch(e){ S.msg = {t:'Je lijsten konden niet worden gelezen.', err:true}; }
-  try{ const st = JSON.parse(localStorage.getItem(LS_SET) || '{}'); if(typeof st.herhaal === 'number') SET.herhaal = st.herhaal; if(geldigJarig(st.jarig)) SET.jarig = st.jarig; }catch(e){}
+  ververs();
   try{ const kp = JSON.parse(localStorage.getItem(LS_KOPPEL) || 'null'); if(kp && Date.now() - kp.t < 30 * 60000) S.pending = {l:kp.l, w:kp.w}; }catch(e){}
-  try{ const dg = JSON.parse(localStorage.getItem(LS_DAGEN) || '{}'); if(dg && typeof dg === 'object') DAGEN = dg; }catch(e){}
-  try{ const av = JSON.parse(localStorage.getItem(LS_ADVENT) || '{}'); if(av && typeof av === 'object') ADV = av; }catch(e){}
-  try{ const gr = JSON.parse(localStorage.getItem(LS_GROEPEN) || '[]'); if(Array.isArray(gr)) GROEPEN = gr.filter(g => g && g.id).map(normGroep); }catch(e){}
   // Vraag de browser om de gegevens niet zelf op te ruimen.
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 }
@@ -481,7 +503,7 @@ function load(){
 function save(){
   const json = JSON.stringify(sortedLists());
   for(;;){
-    try{ localStorage.setItem(LS, json); return true; }
+    try{ localStorage.setItem(LS, json); gezien[LS] = json; return true; }
     catch(e){
       const hp = herstelpunten();
       if(!hp.length){ toast('Opslaan op dit apparaat lukt niet. De opslag is vol, of je gebruikt een privévenster. Maak een back-up en verwijder een lijst die je niet meer gebruikt.', true); setTimeout(() => render(), 0); return false; }
@@ -490,7 +512,7 @@ function save(){
     }
   }
 }
-function saveSettings(){ try{ localStorage.setItem(LS_SET, JSON.stringify(SET)); }catch(e){} }
+function saveSettings(){ try{ const j = JSON.stringify(SET); localStorage.setItem(LS_SET, j); gezien[LS_SET] = j; }catch(e){} }
 function lastBackup(){ try{ return localStorage.getItem(LS_BACKUP); }catch(e){ return null; } }
 
 /* ---------- back-up en herstelpunten ---------- */
@@ -1178,6 +1200,7 @@ function startQuiz(items){
 }
 function answer(known){
   const q = S.quiz; if(!q || !q.queue.length) return;
+  ververs();
   const it = q.queue.shift(); const w = findWord(it);
   if(!w){ render(); return; }
   if(known){ w.goed++; w.reeks++; } else { w.fout++; w.reeks = 0; }
@@ -1253,6 +1276,7 @@ function addWords(l, items){
 $app.addEventListener('click', e => {
   if(Date.now() - geenKlik < 600){ e.preventDefault(); return; }  // net gesleept: geen klik
   const b = e.target.closest('[data-a]'); if(!b || !$app.contains(b)) return;
+  ververs();  // eerst de nieuwste gegevens, mocht een ander venster iets hebben bewaard
   const a = b.dataset.a, id = b.dataset.id, v = b.dataset.v;
   const l = S.lists.get(S.listId);
   switch(a){
@@ -1369,6 +1393,7 @@ $app.addEventListener('click', e => {
 
 $app.addEventListener('submit', e => {
   e.preventDefault();
+  ververs();
   const f = e.target, l = S.lists.get(S.listId);
   if(f.id === 'f-grp'){
     const inp = document.getElementById('grp-name'), name = inp.value.trim();
@@ -1449,6 +1474,7 @@ function saveWordFields(wid){
 }
 $app.addEventListener('change', e => {
   const el = e.target;
+  ververs();
   if(el.dataset && el.dataset.autoword && S.editWord) saveWordFields(S.editWord);
   if(el.dataset && 'groepkeuze' in el.dataset && S.listId){
     const gid = el.value || null; zetLijst(S.listId, gid, null);
@@ -1555,6 +1581,7 @@ function einde(ok){
   const d = sleep; if(!d) return;
   cancelAnimationFrame(d.raf); clearTimeout(d.timer);
   const doel = d.doel; sleep = null; geenKlik = Date.now();
+  ververs();
   document.body.classList.remove('slepen');
   if(ok && doel){
     if(d.kind === 'group') zetGroep(d.id, doel.voor ? doel.voor.dataset.id : null);
@@ -1591,6 +1618,12 @@ load();
 dagelijksHerstelpunt();
 render();
 window.addEventListener('hashchange', () => render());
+// Terug in dit venster, of een ander venster heeft iets bewaard: meteen de nieuwste stand laten zien.
+const bijwerken = () => { if(ververs()) render(); };
+window.addEventListener('storage', bijwerken);
+window.addEventListener('pageshow', bijwerken);
+window.addEventListener('focus', bijwerken);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') bijwerken(); });
 
 // Offline werken: de app zelf wordt op het apparaat bewaard.
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
