@@ -67,6 +67,10 @@ p{margin:0}
 
 .stats{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px}
 .stat{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+button.stat{font:inherit; color:inherit; text-align:left; cursor:pointer; width:100%; min-width:0}
+button.stat:hover{border-color:var(--accent)}
+button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
+.stat .pijl{margin-left:auto; font-weight:800; opacity:.6}
 .stat b{display:block; font-family:var(--f-display); font-size:1.6rem; font-variant-numeric:tabular-nums; line-height:1.1}
 .stat span{font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:6px}
 .dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none}
@@ -301,7 +305,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-01';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-03';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -358,7 +362,7 @@ const normLink = k => ({id:String(k.id||mkId()), url:String(k.url||''), label:St
 function normWord(w){
   const links = Array.isArray(w.links) ? w.links.map(normLink).filter(k => /^https:\/\//i.test(k.url)) : [];
   const mijn = links.some(k => k.id === w.mijn) ? String(w.mijn) : (links[0] ? links[0].id : null);
-  return {id:String(w.id||mkId()), w:String(w.w||''), g:String(w.g||''), goed:+w.goed||0, fout:+w.fout||0, reeks:+w.reeks||0, laatst:w.laatst||null, links, mijn};
+  return {id:String(w.id||mkId()), w:String(w.w||''), g:String(w.g||''), goed:+w.goed||0, fout:+w.fout||0, reeks:+w.reeks||0, laatst:w.laatst||null, links, mijn, t:+w.t||0};  // t: wanneer het woord is toegevoegd
 }
 const mijnLink = w => w.links.find(k => k.id === w.mijn) || w.links[0] || null;
 const linkLabel = (w, k) => k.label || (w.links.length > 1 ? 'Gebaar ' + (w.links.indexOf(k) + 1) : 'Gebaar');
@@ -670,6 +674,7 @@ function view(){
   if(S.view === 'list' && S.lists.has(S.listId)) return viewList();
   if(S.view === 'setup') return viewSetup();
   if(S.view === 'restore') return viewRestore();
+  if(S.view === 'status' && ST[S.statusKey]) return viewStatus();
   if(S.view === 'quiz' && S.quiz) return viewQuiz();
   if(S.view === 'done' && S.quiz) return viewDone();
   return viewHome();
@@ -805,6 +810,9 @@ function pipInfo(){
   else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is groen.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
   const st = streak();
   const nd = nu();
+  // Net toegevoegde woorden (afgelopen week) die nog nooit geoefend zijn.
+  const nieuw = [];
+  for(const l of act) for(const w of l.words) if(status(w) === 'nieuw' && w.t && nd.getTime() - w.t < 7 * DAY) nieuw.push({l:l.id, w:w.id});
   const f = feestdag(), p = paasdag(nd.getFullYear());
   const feestTekst = (nd.getMonth() === 11 && nd.getDate() === 31) ? 'Fijne oudejaarsavond! Op naar een nieuw jaar vol gebaren.'
     : (nd.getMonth() === 0 && nd.getDate() === 1) ? 'Gelukkig nieuwjaar! Op naar nog meer gebaren.'
@@ -816,12 +824,14 @@ function pipInfo(){
   if(feestTekst){
     if(m !== 'mist' && f !== 'pasen') m = 'super';
     t = feestTekst;
-    return {m, t, c, n, todo, act};
+    return {m, t, c, n, todo, act, nieuw};
   }
   if(f === 'zomer' && m === 'blij') t = dagPick([t, t, 'Lekker weer om even te oefenen. Zonnebril op en gaan!']);
   if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
-  return {m, t, c, n, todo, act};
+  if(nieuw.length && (m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag))
+    t = (nieuw.length === 1 ? 'Er staat 1 nieuw woord' : 'Er staan ' + nieuw.length + ' nieuwe woorden') + ' klaar. Zullen we die eerst doen?';
+  return {m, t, c, n, todo, act, nieuw};
 }
 // Een ronde voor Pip: eerst wat opgefrist moet worden en wat lastig is, maximaal 20 woorden.
 function pipRonde(info){
@@ -850,7 +860,7 @@ function openLuikje(dag){
     a.open.push(dag);
     const l = adventLijst(av.jaar), url = GC + '/gloss/' + gid;
     let w = l.words.find(x => x.w.trim().toLowerCase() === woord.toLowerCase());
-    if(!w){ w = normWord({w:woord, g:''}); l.words.push(w); }
+    if(!w){ w = normWord({w:woord, g:'', t:nu().getTime()}); l.words.push(w); }
     if(!w.links.some(k => k.url === url)){ const k = normLink({url, label:''}); w.links.push(k); if(!w.mijn) w.mijn = k.id; }
     save(); saveAdvent();
   }
@@ -886,7 +896,7 @@ function pipCard(info){
   const k = info.n ? (info.todo ? Math.min(20, info.todo) : Math.min(10, info.n)) : 0;
   return `<section class="pip-card"><div class="pip-fig">${pipSvg(info.m)}</div>
     <div class="pip-talk"><p class="bubble">${esc(info.t)}</p>${streakHtml()}
-    ${k ? `<div class="row"><button class="btn primary" data-a="pip-start">${info.todo ? 'Oefen ' + k + ' ' + (k === 1 ? 'woord' : 'woorden') : 'Herhaal ' + k + ' woorden'}</button><button class="btn ghost" data-a="setup">Zelf kiezen</button></div>` : '<div class="row"><button class="btn" data-a="setup">Oefenen</button></div>'}</div></section>`;
+    ${k ? `<div class="row"><button class="btn primary" data-a="pip-start">${info.todo ? 'Oefen ' + k + ' ' + (k === 1 ? 'woord' : 'woorden') : 'Herhaal ' + k + ' woorden'}</button>${info.nieuw.length ? `<button class="btn" data-a="pip-nieuw">${info.nieuw.length === 1 ? 'Oefen het nieuwe woord' : 'Oefen de ' + info.nieuw.length + ' nieuwe'}</button>` : ''}<button class="btn ghost" data-a="setup">Zelf kiezen</button></div>` : '<div class="row"><button class="btn" data-a="setup">Oefenen</button></div>'}</div></section>`;
 }
 function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
@@ -975,8 +985,8 @@ function viewHome(){
   }
   const info = pipInfo();
   h += pipCard(info);
-  h += `<section class="stats" aria-label="Voortgang van de lijsten die meedoen">
-    ${ORDER.map(k => `<div class="stat"><b>${info.c[k]}</b><span><i class="dot d-${k}"></i>${ST[k]}</span></div>`).join('')}
+  h += `<section class="stats" aria-label="Voortgang van de lijsten die meedoen. Tik op een vak om de woorden te zien.">
+    ${ORDER.map(k => `<button class="stat" data-a="status" data-v="${k}" aria-label="${info.c[k]} ${ST[k]}: bekijk de woorden"><b>${info.c[k]}</b><span><i class="dot d-${k}"></i>${ST[k]}<i class="pijl" aria-hidden="true">›</i></span></button>`).join('')}
   </section>`;
   if(S.orden) h += ordenHtml();
   else {
@@ -1104,6 +1114,7 @@ function pool(){
       const s = status(w);
       if(S.setup.filter === 'niet' && s === 'gekend') continue;
       if(S.setup.filter === 'lastig' && s !== 'lastig') continue;
+      if(S.setup.filter === 'nieuw' && s !== 'nieuw') continue;
       out.push({l:id, w:w.id});
     }
   }
@@ -1129,12 +1140,38 @@ function viewSetup(){
   let h = `<div class="row"><button class="btn ghost" data-a="home">‹ Lijsten</button></div><header><h1>Oefenen</h1><p class="muted">Kies wat je wilt oefenen. De woorden komen in willekeurige volgorde.</p></header>` + msgHtml();
   h += `<section class="panel"><div class="row between"><h2>Welke lijsten?</h2><button class="btn ghost sm" data-a="sel-all">${allSel ? 'Niets kiezen' : 'Alles kiezen'}</button></div>
     ${keuzeChips()}</section>`;
-  const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige']];
+  const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige'],['nieuw','Alleen nieuwe']];
   h += `<section class="panel"><h2>Welke woorden?</h2><div class="chips">${fopts.map(([v,t]) => `<button class="chip" data-a="sfilter" data-v="${v}" aria-pressed="${S.setup.filter===v}">${t}</button>`).join('')}</div></section>`;
   const mopts = [[0,'Allemaal'],[10,'10'],[20,'20'],[30,'30'],[40,'40'],[50,'50']];
   h += `<section class="panel"><h2>Hoeveel woorden?</h2><div class="chips">${mopts.map(([v,t]) => `<button class="chip" data-a="smax" data-v="${v}" aria-pressed="${S.setup.max===v}">${t}</button>`).join('')}</div></section>`;
   h += `<div class="row between"><span class="muted">${S.setup.sel.size ? (n ? plural(n,'woord','woorden') + ' in deze ronde' : 'Geen woorden die hierbij passen') : 'Kies minstens één lijst'}</span>
     <button class="btn primary big" data-a="start" ${n ? '' : 'disabled'}>Start</button></div>`;
+  return h;
+}
+// Overzicht van alle woorden met één status (uit de lijsten die meedoen), om meteen te oefenen.
+const STATUS_UITLEG = {
+  nieuw:'Woorden die je nog nooit hebt geoefend.',
+  lastig:'Woorden die je de laatste keer niet wist.',
+  bijna:'Woorden die je al een of twee keer achter elkaar wist. Nog even volhouden, dan worden ze groen.',
+  opfrissen:'Woorden die je kende, maar al een tijd niet hebt geoefend.',
+  gekend:'Woorden die je 3 keer achter elkaar wist.'
+};
+function statusWoorden(k){ return activeLists().map(l => ({l, ws:l.words.filter(w => status(w) === k)})).filter(x => x.ws.length); }
+function viewStatus(){
+  const k = S.statusKey, groepen_ = statusWoorden(k), n = groepen_.reduce((t, x) => t + x.ws.length, 0);
+  let h = `<div class="row"><button class="btn ghost" data-a="home">‹ Lijsten</button></div>
+    <header><p class="eyebrow">Overzicht</p><h1 class="row" style="gap:10px"><i class="dot d-${k}" style="width:16px;height:16px"></i>${ST[k]} <span class="muted" style="font-size:.7em">${n}</span></h1>
+    <p class="muted">${STATUS_UITLEG[k]} Uit de lijsten die meedoen.</p></header>`;
+  if(!n) return h + `<section class="panel"><p>${k === 'lastig' || k === 'opfrissen' ? 'Geen woorden hier. Mooi zo!' : 'Er zijn nu geen woorden met deze status.'}</p></section>`;
+  h += `<div class="row"><button class="btn primary big" data-a="status-start" data-v="alle">Oefen ${n === 1 ? 'dit woord' : 'deze ' + n + ' woorden'}</button>${n > 20 ? '<button class="btn big" data-a="status-start" data-v="20">Oefen er 20</button>' : ''}</div>`;
+  for(const {l, ws} of groepen_){
+    h += `<section style="display:flex;flex-direction:column;gap:8px"><div class="row between"><h2 style="font-size:1.15rem">${esc(l.name)}</h2><span class="muted small">${plural(ws.length, 'woord', 'woorden')}</span></div><div class="words">` +
+      ws.map(w => {
+        const mk = mijnLink(w);
+        const gebaar = mk ? ext(mk.url, 'btn sm', '▶ Gebaar', ` aria-label="Bekijk het gebaar voor ${esc(w.w)}"`) : ext(zoekUrl(w.w), 'btn sm dashed', 'Zoek gebaar', zoekAttr(l.id, w.id));
+        return `<div class="word"><div class="txt"><b>${esc(w.w)}</b>${w.g ? `<p>${esc(w.g)}</p>` : ''}</div>${gebaar}</div>`;
+      }).join('') + `</div></section>`;
+  }
   return h;
 }
 function findWord(it){ const l = S.lists.get(it.l); return l ? l.words.find(w => w.id === it.w) : null; }
@@ -1245,7 +1282,7 @@ function zetWoorden(van, ids, naarId, verplaats){
       samen++;
     } else {
       const kopie = normWord(JSON.parse(JSON.stringify(w)));
-      kopie.id = mkId();
+      kopie.id = mkId(); kopie.t = nu().getTime();
       const oud = kopie.mijn; kopie.links = kopie.links.map(lk => { const n = {...lk, id:mkId()}; if(lk.id === oud) kopie.mijn = n.id; return n; });
       naar.words.push(kopie); nieuw++;
     }
@@ -1267,7 +1304,7 @@ function addWords(l, items){
   for(const {w, g} of items){
     const k = w.trim().toLowerCase(); if(!k) continue;
     if(have.has(k)){ skipped++; continue; }
-    have.add(k); l.words.push(normWord({w:w.trim(), g:g.trim()})); added++;
+    have.add(k); l.words.push(normWord({w:w.trim(), g:g.trim(), t:nu().getTime()})); added++;
   }
   if(added) save();
   return {added, skipped};
@@ -1325,6 +1362,12 @@ $app.addEventListener('click', e => {
       save(); toast('Groep "' + g.name + '" opgeheven.'); break;
     }
     case 'sel-grp': { const ls = inBak(id), alle = ls.every(x => S.setup.sel.has(x.id)); for(const x of ls) alle ? S.setup.sel.delete(x.id) : S.setup.sel.add(x.id); break; }
+    case 'status': S.view = 'status'; S.statusKey = v; S.msg = null; window.scrollTo(0,0); break;
+    case 'status-start': {
+      const items = shuffle(statusWoorden(S.statusKey).flatMap(({l, ws}) => ws.map(w => ({l:l.id, w:w.id}))));
+      if(items.length){ startQuiz(v === '20' ? items.slice(0, 20) : items); return; } break;
+    }
+    case 'pip-nieuw': { const items = pipInfo().nieuw; if(items.length){ S.msg = null; startQuiz(items); return; } break; }
     case 'pip-start': { const items = pipRonde(pipInfo()); if(items.length){ S.msg = null; startQuiz(items); return; } break; }
     case 'home': S.view = 'home'; S.confirm = null; S.editWord = null; S.rename = false; S.newList = false; S.quiz = null; window.scrollTo(0,0); break;
     case 'newlist': S.newList = true; render({focus:'nl-name'}); return;
