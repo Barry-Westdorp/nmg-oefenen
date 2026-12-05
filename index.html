@@ -95,6 +95,8 @@ textarea{min-height:150px; resize:vertical}
 .form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end}
 
 .chips{display:flex; gap:8px; flex-wrap:wrap}
+.eigen-aantal{display:inline-flex; align-items:center; gap:6px; color:var(--muted)}
+.eigen-aantal input{font:inherit; font-size:16px; color:var(--ink); background:var(--bg); border:1.5px solid var(--line); border-radius:999px; padding:8px 12px; width:90px; min-height:42px}
 .chip{font:inherit; font-weight:700; font-size:.95rem; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:99px; min-height:42px; padding:0 16px; cursor:pointer; display:inline-flex; align-items:center; gap:8px}
 .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
 .chip .n{font-variant-numeric:tabular-nums; opacity:.75; font-weight:600}
@@ -305,7 +307,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-03';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-05';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -1115,11 +1117,22 @@ function pool(){
       if(S.setup.filter === 'niet' && s === 'gekend') continue;
       if(S.setup.filter === 'lastig' && s !== 'lastig') continue;
       if(S.setup.filter === 'nieuw' && s !== 'nieuw') continue;
-      out.push({l:id, w:w.id});
+      out.push({l:id, w:w.id, t:toegevoegd(w)});
     }
   }
-  return out;
+  // Laatst toegevoegd: nieuwste eerst, dan pas het aantal eraf halen.
+  if(S.setup.filter === 'recent') out.sort((a, b) => b.t - a.t);
+  return out.map(({l, w}) => ({l, w}));
 }
+// Wanneer is een woord toegevoegd? Nieuwe woorden hebben t; bij oudere staat het tijdstip in het begin van de id.
+function toegevoegd(w){
+  if(w.t) return w.t;
+  const t = parseInt(String(w.id).slice(0, -6), 36);
+  return (t > 1577836800000 && t < Date.now() + DAY) ? t : 0;  // tussen 2020 en nu, anders onbekend
+}
+// Hoeveel kaarten deze ronde krijgt.
+function rondeAantal(p){ return S.setup.max ? Math.min(S.setup.max, p.length) : p.length; }
+function tellerTekst(n){ return S.setup.sel.size ? (n ? plural(n,'woord','woorden') + ' in deze ronde' : 'Geen woorden die hierbij passen') : 'Kies minstens één lijst'; }
 function keuzeChips(){
   const chip = l => `<button class="chip" data-a="sel" data-id="${esc(l.id)}" aria-pressed="${S.setup.sel.has(l.id)}">${esc(l.name)} <span class="n">${l.words.length}</span></button>`;
   const gs = groepen().filter(g => inBak(g.id).length), los = inBak(null);
@@ -1135,16 +1148,21 @@ function viewSetup(){
   const lists = sortedLists();
   for(const id of [...S.setup.sel]) if(!S.lists.has(id)) S.setup.sel.delete(id);
   const p = pool();
-  const n = S.setup.max ? Math.min(S.setup.max, p.length) : p.length;
+  const recent = S.setup.filter === 'recent';
+  if(recent && !S.setup.max) S.setup.max = 25;
+  const n = rondeAantal(p);
   const allSel = lists.length && lists.every(l => S.setup.sel.has(l.id));
   let h = `<div class="row"><button class="btn ghost" data-a="home">‹ Lijsten</button></div><header><h1>Oefenen</h1><p class="muted">Kies wat je wilt oefenen. De woorden komen in willekeurige volgorde.</p></header>` + msgHtml();
   h += `<section class="panel"><div class="row between"><h2>Welke lijsten?</h2><button class="btn ghost sm" data-a="sel-all">${allSel ? 'Niets kiezen' : 'Alles kiezen'}</button></div>
     ${keuzeChips()}</section>`;
-  const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige'],['nieuw','Alleen nieuwe']];
-  h += `<section class="panel"><h2>Welke woorden?</h2><div class="chips">${fopts.map(([v,t]) => `<button class="chip" data-a="sfilter" data-v="${v}" aria-pressed="${S.setup.filter===v}">${t}</button>`).join('')}</div></section>`;
-  const mopts = [[0,'Allemaal'],[10,'10'],[20,'20'],[30,'30'],[40,'40'],[50,'50']];
-  h += `<section class="panel"><h2>Hoeveel woorden?</h2><div class="chips">${mopts.map(([v,t]) => `<button class="chip" data-a="smax" data-v="${v}" aria-pressed="${S.setup.max===v}">${t}</button>`).join('')}</div></section>`;
-  h += `<div class="row between"><span class="muted">${S.setup.sel.size ? (n ? plural(n,'woord','woorden') + ' in deze ronde' : 'Geen woorden die hierbij passen') : 'Kies minstens één lijst'}</span>
+  const fopts = [['alle','Alle woorden'],['niet','Wat ik nog niet ken'],['lastig','Alleen lastige'],['nieuw','Alleen nieuwe'],['recent','Laatst toegevoegd']];
+  h += `<section class="panel"><h2>Welke woorden?</h2><div class="chips">${fopts.map(([v,t]) => `<button class="chip" data-a="sfilter" data-v="${v}" aria-pressed="${S.setup.filter===v}">${t}</button>`).join('')}</div>
+    ${recent ? '<p class="muted small" style="margin:10px 0 0">De woorden die je het laatst hebt toegevoegd aan de gekozen lijsten, de nieuwste eerst.</p>' : ''}</section>`;
+  const mopts = recent ? [[10,'10'],[25,'25'],[50,'50'],[100,'100']] : [[0,'Allemaal'],[10,'10'],[20,'20'],[30,'30'],[40,'40'],[50,'50']];
+  const eigen = !mopts.some(([v]) => v === S.setup.max);
+  h += `<section class="panel"><h2>${recent ? 'Hoeveel van de laatste woorden?' : 'Hoeveel woorden?'}</h2><div class="chips">${mopts.map(([v,t]) => `<button class="chip" data-a="smax" data-v="${v}" aria-pressed="${S.setup.max===v}">${t}</button>`).join('')}
+    <label class="eigen-aantal"><span>Zelf:</span><input type="number" inputmode="numeric" min="1" max="999" data-smax placeholder="aantal" value="${eigen && S.setup.max ? S.setup.max : ''}" aria-label="Zelf een aantal invullen"></label></div></section>`;
+  h += `<div class="row between"><span class="muted" data-teller>${tellerTekst(n)}</span>
     <button class="btn primary big" data-a="start" ${n ? '' : 'disabled'}>Start</button></div>`;
   return h;
 }
@@ -1421,9 +1439,12 @@ $app.addEventListener('click', e => {
       S.view = 'setup'; S.msg = null; S.confirm = null; window.scrollTo(0,0); break;
     case 'sel': S.setup.sel.has(id) ? S.setup.sel.delete(id) : S.setup.sel.add(id); break;
     case 'sel-all': { const ls = sortedLists(); const all = ls.every(x => S.setup.sel.has(x.id)); S.setup.sel = new Set(all ? [] : ls.map(x => x.id)); break; }
-    case 'sfilter': S.setup.filter = v; break;
+    case 'sfilter': if((v === 'recent') !== (S.setup.filter === 'recent')) S.setup.max = 0; S.setup.filter = v; break;
     case 'smax': S.setup.max = +v; break;
-    case 'start': { const p = shuffle(pool()); startQuiz(S.setup.max ? p.slice(0, S.setup.max) : p); return; }
+    case 'start': {
+      const p = S.setup.filter === 'recent' ? pool() : shuffle(pool());  // startQuiz husselt daarna toch
+      startQuiz(S.setup.max ? p.slice(0, S.setup.max) : p); return;
+    }
     case 'reveal': if(S.quiz) S.quiz.revealed = true; break;
     case 'yes': answer(true); return;
     case 'no': answer(false); return;
@@ -1540,6 +1561,16 @@ $app.addEventListener('change', e => {
 // Plakken in een linkvak bewaart meteen, zonder extra knop.
 $app.addEventListener('input', e => {
   const el = e.target;
+  if(el.dataset && 'smax' in el.dataset){
+    const v = Math.floor(+el.value);
+    S.setup.max = v >= 1 ? Math.min(v, 999) : (S.setup.filter === 'recent' ? 25 : 0);
+    // Niet alles opnieuw tekenen: dan verdwijnt het toetsenbord. Alleen de knoppen en de teller bijwerken.
+    for(const c of $app.querySelectorAll('[data-a="smax"]')) c.setAttribute('aria-pressed', String(v >= 1 ? false : +c.dataset.v === S.setup.max));
+    const n = rondeAantal(pool()), tel = $app.querySelector('[data-teller]'), st = $app.querySelector('[data-a="start"]');
+    if(tel) tel.textContent = tellerTekst(n);
+    if(st) st.disabled = !n;
+    return;
+  }
   if(!el.dataset || !el.dataset.autosave) return;
   // Alleen bij plakken (niet bij intypen, anders wordt een halve link bewaard).
   const geplakt = !e.inputType || /^insertFrom|^insertReplacement/.test(e.inputType);
