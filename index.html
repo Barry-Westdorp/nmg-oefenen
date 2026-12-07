@@ -295,6 +295,30 @@ button.word.kiesbaar:first-child{border-top:0}
 button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
 .vink{flex:none; width:28px; height:28px; border-radius:8px; border:2px solid var(--line); display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:var(--accent-ink); background:var(--surface)}
 [aria-pressed="true"] > .vink{background:var(--accent); border-color:var(--accent)}
+
+/* ---------- Gevoel: directe reactie, vloeiende overgangen (zie apple-design) ---------- */
+/* Knoppen reageren al bij het aanraken, niet pas bij loslaten. */
+.btn, .chip, .card-btn, button.stat, .luik{transition:transform .16s ease-out, background-color .15s, border-color .15s}
+.btn:active:not(:disabled), .chip:active, button.stat:active, .luik:active{transform:scale(.96); transition-duration:.06s}
+.card-btn.pressing{transition:transform 1s ease, box-shadow 1s ease}
+.card-btn:active{transform:scale(.98); transition-duration:.06s}
+/* Een nieuw scherm en een nieuwe kaart komen rustig in beeld; je kunt meteen verder tikken. */
+@keyframes scherm-in{from{opacity:0; transform:translateY(6px)}}
+@keyframes kaart-in{from{opacity:0; transform:translateY(10px) scale(.985)}}
+@keyframes zacht-in{from{opacity:0}}
+.wrap.scherm-in{animation:scherm-in .22s cubic-bezier(.2,.8,.2,1)}
+.flash.kaart-in{animation:kaart-in .24s cubic-bezier(.2,.8,.2,1)}
+.flash .uitleg{animation:zacht-in .2s ease-out}
+/* Na het slepen glijdt alles naar zijn nieuwe plek. */
+.landen{transition:transform .38s cubic-bezier(.2,.9,.25,1), box-shadow .38s ease-out !important}
+/* Zwevende balken: doorschijnend, de lijst schuift eronderdoor. */
+.kiesbalk, .koppelbar{background:color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%)}
+@media (prefers-reduced-transparency: reduce){ .kiesbalk, .koppelbar{background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none} }
+@media (prefers-reduced-motion: reduce){
+  .btn:active:not(:disabled), .chip:active, button.stat:active, .luik:active, .card-btn:active{transform:none}
+  .wrap.scherm-in, .flash.kaart-in{animation:zacht-in .15s ease-out}
+  .landen{transition:none !important}
+}
 </style>
 </head>
 <body>
@@ -307,7 +331,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-06';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-07';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -357,7 +381,8 @@ const S = {
   setup:{sel:new Set(), filter:'alle', max:0}, kies:null, orden:false, grpEdit:null, quiz:null, msg:null, pending:null, bestanden:null, toast:null, koppelFb:null
 };
 
-let sleep = null, geenKlik = 0;   // slepen van lijsten en groepen (zie onderaan)
+let sleep = null, geenKlik = 0;
+let laatsteScherm = null, laatsteKaart = null;   // om alleen bij een nieuw scherm of een nieuwe kaart te animeren   // slepen van lijsten en groepen (zie onderaan)
 const mkId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GC = 'https://ow.gebarencentrum.nl';
@@ -645,7 +670,14 @@ function render(opts){
   $app.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => { keep[el.id] = el.value; });
   const act = document.activeElement;
   if(act && act.id && $app.contains(act)){ focusId = act.id; try{ sS = act.selectionStart; sE = act.selectionEnd; }catch(e){} }
-  $app.innerHTML = '<div class="wrap">' + view() + '</div>' + koppelBar() + (S.toast ? `<div class="toast${S.toast.err ? ' err' : ''}" role="status" aria-live="polite">${esc(S.toast.t)}</div>` : '');
+  // Nieuw scherm of nieuwe kaart? Dan komt die rustig in beeld (alleen dan, niet bij elke kleine wijziging).
+  const html = view();
+  const schermKey = S.view + '|' + (S.listId || '') + '|' + (S.statusKey || '');
+  const kaartKey = S.view === 'quiz' && S.quiz ? S.quiz.stap || 0 : null;
+  const nieuwScherm = schermKey !== laatsteScherm, nieuweKaart = kaartKey !== null && kaartKey !== laatsteKaart;
+  laatsteScherm = schermKey; laatsteKaart = kaartKey;
+  $app.innerHTML = '<div class="wrap' + (nieuwScherm && !opts.stil ? ' scherm-in' : '') + '">' + html + '</div>' + koppelBar() + (S.toast ? `<div class="toast${S.toast.err ? ' err' : ''}" role="status" aria-live="polite">${esc(S.toast.t)}</div>` : '');
+  if(nieuweKaart && !nieuwScherm){ const f = $app.querySelector('.flash'); if(f) f.classList.add('kaart-in'); }
   const reset = new Set(opts.reset || []);
   for(const k in keep){ if(reset.has(k)) continue; const el = document.getElementById(k); if(el) el.value = keep[k]; }
   const f = opts.focus || focusId;
@@ -1304,6 +1336,7 @@ function answer(known){
   const q = S.quiz; if(!q || !q.queue.length) return;
   ververs();
   const it = q.queue.shift(); const w = findWord(it);
+  q.stap = (q.stap || 0) + 1;
   if(!w){ render(); return; }
   if(known){ w.goed++; w.reeks++; } else { w.fout++; w.reeks = 0; }
   w.laatst = nu().toISOString();
@@ -1696,9 +1729,18 @@ function begin(d){
   verplaats();
   d.raf = requestAnimationFrame(randScroll);
 }
+// Voorbij de rand van de pagina volgt de tegel steeds minder: zachte grens in plaats van een harde stop.
+function rubber(over, maat){ return (over * maat * 0.55) / (maat + 0.55 * Math.abs(over)); }
 function verplaats(){
   const d = sleep;
-  d.el.style.transform = `translate(${d.x - d.x0}px, ${d.y - d.y0}px) scale(1.03)`;
+  let dx = d.x - d.x0;
+  const w = $app.querySelector('.wrap'), wr = w ? w.getBoundingClientRect() : null;
+  if(wr){
+    const links = d.r.left + dx - wr.left, rechts = d.r.right + dx - wr.right;
+    if(links < 0) dx -= links - rubber(links, d.r.width);
+    else if(rechts > 0) dx -= rechts - rubber(rechts, d.r.width);
+  }
+  d.el.style.transform = `translate(${dx}px, ${d.y - d.y0}px) scale(1.03)`;
   toonDoel(sleepDoel(d.x, d.y));
 }
 // Bij de rand van het scherm schuift de pagina mee.
@@ -1709,9 +1751,43 @@ function randScroll(){
   d.raf = requestAnimationFrame(randScroll);
 }
 function stopDruk(){ if(!sleep) return; clearTimeout(sleep.timer); sleep.el.classList.remove('pressing'); sleep = null; }
+// Onthoud waar de tegels staan, en laat ze na het opnieuw tekenen vanaf die plek naar hun nieuwe plek glijden.
+function tegelPlekken(){
+  const m = new Map();
+  for(const el of $app.querySelectorAll('[data-drag][data-id]')) m.set(el.dataset.drag + ':' + el.dataset.id, el.getBoundingClientRect());
+  return m;
+}
+function laatLanden(oud, opgepakt){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = [], verschuif = new Map();
+  for(const el of $app.querySelectorAll('[data-drag][data-id]')){
+    const k = el.dataset.drag + ':' + el.dataset.id, r0 = oud.get(k); if(!r0) continue;
+    const r = el.getBoundingClientRect();
+    let dx = r0.left - r.left, dy = r0.top - r.top;
+    // Zit de tegel in een groep die zelf ook glijdt? Dan alleen het verschil, anders beweegt hij dubbel.
+    const ouder = el.parentElement && el.parentElement.closest('[data-drag]'), po = ouder && verschuif.get(ouder);
+    if(po){ dx -= po[0]; dy -= po[1]; }
+    const opgetild = k === opgepakt;
+    if(!opgetild && Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    verschuif.set(el, [dx + (po ? po[0] : 0), dy + (po ? po[1] : 0)]);
+    el.style.transition = 'none';   // de oude plek meteen tonen, zonder overgang
+    el.style.transform = `translate(${dx}px, ${dy}px)` + (opgetild ? ' scale(1.03)' : '');
+    if(opgetild) el.classList.add('lifted');
+    els.push([el, opgetild]);
+  }
+  if(!els.length) return;
+  void $app.offsetHeight;  // eerst de oude plek laten zien, dan pas laten glijden
+  for(const [el, opgetild] of els){
+    el.style.transition = ''; el.classList.add('landen'); el.style.transform = '';
+    if(opgetild) el.classList.remove('lifted');
+    const klaar = e => { if(e && e.target !== el) return; el.classList.remove('landen'); el.removeEventListener('transitionend', klaar); };
+    el.addEventListener('transitionend', klaar); setTimeout(klaar, 500);
+  }
+}
 function einde(ok){
   const d = sleep; if(!d) return;
   cancelAnimationFrame(d.raf); clearTimeout(d.timer);
+  const oud = tegelPlekken(), opgepakt = d.kind + ':' + d.id;
   const doel = d.doel; sleep = null; geenKlik = Date.now();
   ververs();
   document.body.classList.remove('slepen');
@@ -1723,7 +1799,8 @@ function einde(ok){
       if(g && l) toast('"' + l.name + '" staat nu in de groep "' + g.name + '".');
     }
   }
-  render();
+  render({stil:true});
+  laatLanden(oud, opgepakt);
 }
 $app.addEventListener('pointerdown', e => {
   if(e.button > 0 || sleep) return;
@@ -1744,6 +1821,8 @@ window.addEventListener('pointerup', e => { const d = sleep; if(!d || e.pointerI
 window.addEventListener('pointercancel', e => { const d = sleep; if(!d || e.pointerId !== d.pid) return; d.active ? einde(true) : stopDruk(); });
 // Tijdens het slepen mag de pagina niet zelf scrollen (iPad/iPhone).
 document.addEventListener('touchmove', e => { if(sleep && sleep.active) e.preventDefault(); }, {passive:false});
+// Zonder deze regel toont Safari op iPad/iPhone de ingedrukte stand (:active) van knoppen niet.
+document.addEventListener('touchstart', () => {}, {passive:true});
 $app.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag]')) e.preventDefault(); });
 
 load();
