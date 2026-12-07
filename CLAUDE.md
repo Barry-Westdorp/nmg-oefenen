@@ -1,0 +1,137 @@
+# NmG Oefenen: projectgids voor Claude
+
+Een kleine web-app (PWA) om NmG-gebaren (Nederlands met Gebaren) te oefenen met eigen woordenlijsten. Gemaakt door Barry voor zijn vrouw, die een NmG-cursus volgt. Ze gebruikt hem dagelijks op haar iPad via een snelkoppeling op het beginscherm. Misschien deelt ze hem later met medecursisten.
+
+Alles blijft op het apparaat (localStorage). Er is geen server, geen account en geen analytics. De interface en alle teksten zijn in het Nederlands.
+
+## Afspraken met Barry
+
+- **Eerst uitdenken, dan bouwen.** Bij een nieuw idee eerst een voorstel of schets in de chat. Pas bouwen na "bouwen maar" of een duidelijk ja.
+- **Nooit testen op de iPad van zijn vrouw** of met haar gegevens. Testen gebeurt lokaal in de browser met testdata.
+- **Barry pusht zelf** via GitHub Desktop. Claude commit (met de gebruikelijke Co-Authored-By-regel) maar pusht niet.
+- Wachtwoorden, codes en toestemmingsschermen (GitHub, Cloudflare) doet Barry zelf.
+- Teksten voor gebruikers: gewone taal, warm en kort, geen jargon, geen em-dashes. Noem geen specifieke cloudopslag (zij gebruikt Google Drive); zeg "een veilige plek buiten dit apparaat, bijvoorbeeld in je cloudopslag".
+- Geen externe bibliotheken of CDN's. De app is bewust één bestand dat volledig offline werkt.
+
+## Bestanden
+
+- `index.html`: de hele app (CSS + vanilla JS in één IIFE). Ongeveer 1800 regels.
+- `sw.js`: service worker, network-first met `no-cache`, zodat een push direct doorkomt. Bevat de constante `CACHE`.
+- `manifest.webmanifest`, `icons/`: naam en icoon voor het beginscherm.
+- `README.md`: uitleg voor Barry (publiceren, op de iPad zetten).
+- `demo/` (staat in `.gitignore`, alleen lokaal): `opname.mjs` is een Playwright-script dat een demovideo opneemt en tegelijk dient als **regressietest** door de hele app.
+
+Online via GitHub Pages (repo `Barry-Westdorp/nmg-oefenen`, branch `main`, root).
+
+## Werkwijze bij elke wijziging
+
+1. Pas `index.html` aan.
+2. Zet `BIJGEWERKT` (bovenin het script) op de datum van vandaag. Die staat onder Instellingen als "App bijgewerkt op ...", zo kan zijn vrouw zien of ze de nieuwe versie heeft.
+3. Verhoog `CACHE` in `sw.js` (`nmg-oefenen-vNN`).
+4. Syntaxcontrole van het script:
+   ```bash
+   node -e 'const s=require("fs").readFileSync("index.html","utf8");const m=s.match(/<script>([\s\S]*)<\/script>/);new Function(m[1]);console.log("ok")'
+   ```
+5. Testen in de ingebouwde browser via een lokale server (`python3 -m http.server 8765 --bind 127.0.0.1` in deze map, op de achtergrond), op tabletformaat (768x1024) en mobiel (375x812). Testdata zet je via `localStorage` in de pagina; tikken en slepen kun je nabootsen met `PointerEvent`s.
+6. Bij grotere wijzigingen het demodraaiboek draaien (duurt ongeveer 2,5 minuut, exit 0 = goed):
+   ```bash
+   cd demo && node opname.mjs
+   ```
+   Downloads in tests onderscheppen (bijv. `HTMLAnchorElement.prototype.click` stubben), zodat er geen bestanden op de Mac van Barry belanden.
+7. Committen; Barry pusht. Na de push kun je de live versie controleren door `BIJGEWERKT` en `CACHE` op de GitHub Pages-site op te halen.
+
+## Testmodus voor datums
+
+- `#test-7` achter het adres: de app doet alsof het 7 december is.
+- `#test-4-27`: maand-dag, bijvoorbeeld Koningsdag.
+- `window.__nmgTestDatum` (timestamp) kan ook, dat gebruikt het demoscript.
+
+Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `new Date()` voor iets wat de gebruiker als datum ziet, anders werkt de testmodus niet. Dagen tellen in **kalenderdagen** (`daysSince` via `middag()`), niet in blokken van 24 uur.
+
+## Opslag (localStorage)
+
+| Sleutel | Inhoud |
+|---|---|
+| `nmg-oefenen-v1` | lijsten met woorden (de kern) |
+| `nmg-oefenen-groepen` | eigen groepen van lijsten |
+| `nmg-oefenen-dagen` | aantal geoefende kaarten per dag (voor de reeks) |
+| `nmg-oefenen-instellingen` | `SET`: opfristermijn, verjaardag, back-upherinnering |
+| `nmg-oefenen-advent` | geopende luikjes per jaar |
+| `nmg-oefenen-herstelpunten` | automatische kopieën (max. 10) |
+| `nmg-oefenen-laatste-backup` | tijdstip laatste back-upbestand |
+| `nmg-oefenen-backup-pip` | wanneer Pip om een back-up vroeg, "Later", aantal tips |
+| `nmg-oefenen-koppel` | woord waarvoor een gebaarlink wordt gezocht (30 min geldig) |
+
+Gegevens horen bij het webadres. **Een nieuw adres (bijv. verhuizen naar Cloudflare) betekent een lege app**: gebruikers moeten dan een back-up maken en terugzetten. Zie "Hosting" hieronder.
+
+## Opbouw van `index.html`
+
+Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
+
+- **Constanten en model** (bovenin): `normList`, `normWord` (`goed`, `fout`, `reeks`, `laatst`, `links`, `mijn`, `t` = tijdstip van toevoegen), `normGroep`. Oudere woorden zonder `t`: `toegevoegd(w)` haalt het tijdstip uit het begin van de id (`mkId()` = base36-timestamp + willekeur).
+- **Status van een woord** (`status(w)`): nieuw (nooit geoefend), lastig (laatste keer fout), bijna (1-2 keer achter elkaar goed), gekend (3 keer), opfrissen (gekend maar `SET.herhaal` dagen niet geoefend).
+- **Opslag**: `LEZERS` + `ververs()`, zie "Meerdere vensters".
+- **Back-up en herstelpunten**: `snapshot()`, `makeBackup()` (deelblad op iPad, anders download; geeft true/false terug), `zetTerug`, `maakHerstelpunt` (voor elke grote wijziging), `dagelijksHerstelpunt`.
+- **Weergave**: `render()` vervangt steeds de hele `#app` (innerHTML) en houdt invoervelden en focus vast. `view()` kiest het scherm op basis van `S.view`.
+- **Pip**: `pipSvg(m, doos)`, `feestdag()`, `pipInfo()`, `pipRonde()`, `pipCard()`.
+- **Acties**: één click-handler op `#app` met `data-a="..."`, plus submit-, change- en input-handlers.
+- **Slepen**: lijst of groep 1 seconde vasthouden (`HOUD_MS`), daarna verslepen.
+
+## Oefenen
+
+- **Pips ronde** (`pipRonde`): maximaal 20 woorden uit de actieve lijsten, op volgorde van belang: opfrissen, lastig, bijna, nieuw. "Ken ik" doet niet mee. Kent ze alles, dan 10 willekeurige als herhaling.
+- **Zelf kiezen** (`viewSetup` + `pool()`): lijsten (ook per groep), filter (alles, nog niet gekend, lastig, nieuw, laatst toegevoegd) en een aantal, met een eigen invulvak. Het eigen aantal werkt de teller bij zonder `render()`, anders sluit het toetsenbord en mist de tik op Start.
+- **Tegels op het beginscherm** zijn klikbaar en tonen de woorden per status, met "Oefen deze N".
+- Tijdens de ronde wordt alles gehusseld. Een woord dat ze niet weet, komt 2-4 kaarten later terug.
+- **Reeks**: een dag telt mee na `DAG_MIN` (5) kaarten.
+
+## Pip
+
+Het figuurtje (SVG) op het beginscherm en het eindscherm. Stemmingen: super, blij, nieuw, twijfel, mist.
+- **Versieringen door het jaar** (`feestdag()`, voorrang in deze volgorde): verjaardag (eigen datum) > Pasen > Koningsdag (1 dag, 26 april als 27 april op zondag valt) > Dag van de Gebarentalen (23 sept: vlaggenlijn en dovenapplaus) > zomer (juli/aug, zonnebril op het hoofd, bewust) > pietenmuts (15 nov-5 dec) > kerstmuts (6-26 dec) > feesthoedje (27 dec-1 jan).
+- **Adventskalender** in december, met een eigen lijst "Winter en feestdagen".
+- **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop.
+- **Back-upherinnering** (`backupVraag()`), alleen op het eindscherm na een ronde, en alleen als er sinds de vorige back-up iets is veranderd. Pip vraagt het als:
+  - er nog nooit een back-up is gemaakt en er minstens 20 woorden zijn;
+  - de laatste back-up `SET.backup` dagen oud is;
+  - of er 25 of meer nieuwe woorden zijn bijgekomen.
+
+  Pip vraagt het hooguit één keer per dag, "Later" geeft 3 dagen rust, en de reeks gaat voor. Pip houdt dan een doosje vast.
+- Toon: bemoedigend en persoonlijk ("Zullen we...?"), nooit verwijtend.
+
+## Meerdere vensters (belangrijk)
+
+De snelkoppeling op de iPad en Safari kunnen tegelijk open staan. Elke opslagsleutel heeft een lezer in `LEZERS`. `ververs()` vergelijkt de ruwe localStorage-tekst met wat dit venster het laatst zag (`gezien[]`) en leest opnieuw in als die is veranderd.
+- Roep `ververs()` aan bovenin elke handler die iets wijzigt, vóór het muteren.
+- Elke save-functie zet `gezien[key]`.
+- `DAGEN` wordt samengevoegd (per dag het hoogste getal), anders verdwijnt een geoefende dag. Zo is ooit haar reeks weggevallen.
+
+Nieuwe opslagsleutel? Voeg een lezer toe aan `LEZERS`, laat de save-functie `gezien` bijwerken, en neem hem op in `snapshot()`/`zetTerug` als hij in de back-up hoort.
+
+## Uiterlijk en gevoel
+
+- CSS-variabelen bovenin (`--accent` paars `#4A3ECF`, `--hand` oranje, `--good`, `--fris`, enz.), met een eigen set voor donkere modus. Lettertypes: `--f-display` (rond), `--f-body` (systeem). Nieuwe stijlen onderaan toevoegen en bestaande kleuren hergebruiken.
+- Knoppen: `.btn` (`.primary`, `.ghost`, `.sm`, `.big`), keuzes als `.chip` met `aria-pressed`. Eén duidelijke hoofdknop per scherm.
+- **Beweging** (naar de apple-design-principes, sectie "Gevoel" onderaan de CSS):
+  - knoppen reageren al bij aanraken (`:active`, schaal 0.96; hiervoor is de lege `touchstart`-listener nodig op iOS);
+  - een nieuw scherm (`.scherm-in`) of een nieuwe kaart (`.kaart-in`) komt kort in beeld, alleen bij een echt nieuw scherm of nieuwe kaart (`laatsteScherm`/`laatsteKaart`, `q.stap`);
+  - na het slepen glijden de tegels naar hun plek (`tegelPlekken` + `laatLanden`, FLIP). Zet bij de omkeerstap `transition:none`, anders vangt de knopovergang die op;
+  - voorbij de rand van de pagina geeft een gesleepte tegel steeds minder mee (`rubber()`);
+  - zwevende balken (`.kiesbalk`, `.koppelbar`) zijn doorschijnend met `backdrop-filter`.
+- Respecteer altijd `prefers-reduced-motion` (alleen faden, niet schuiven of schalen) en `prefers-reduced-transparency` (balken effen).
+- Animaties mogen nooit invoer blokkeren. `render()` doet niets tijdens het slepen.
+- Bewust niet gedaan: vegen bij het oefenen, een Apple-achtig lettertype of overal glas, animatiebibliotheken.
+
+## Gebarencentrum
+
+Woorden kunnen een link naar een gebaar hebben (`links`, `mijn` = gekozen voorbeeld). "Zoek voorbeeld" opent `ow.gebarencentrum.nl`. Komt ze terug, dan staat onderin een balk om de gekopieerde link te plakken (`koppelBar`, `S.pending`).
+
+## Hosting
+
+- Nu: GitHub Pages; het adres bevat de GitHub-gebruikersnaam.
+- Plan (gepauzeerd): verhuizen naar **Cloudflare Pages** (`nmg-oefenen.pages.dev`), zodat Barry's naam niet in het adres staat en de repo privé kan.
+  - Gebruik de route "Continue to Pages", niet de Workers-route: die geeft `*.barry-f41.workers.dev`, met zijn naam erin.
+  - Bij de GitHub-koppeling kiest Barry zelf "Only select repositories" (nmg-oefenen en Spado-wbgt).
+  - Alternatief zonder koppeling: uploaden met wrangler vanaf de Mac.
+- Bij een verhuizing: oude site laten staan tot zijn vrouw haar back-up op het nieuwe adres heeft teruggezet en de snelkoppeling heeft vervangen. Pas daarna de repo privé maken.
+- Bij voorkeur verhuizen vóórdat de app breed wordt gedeeld.
