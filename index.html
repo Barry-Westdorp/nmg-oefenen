@@ -331,7 +331,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-07';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-08';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -905,14 +905,18 @@ function pipInfo(){
   return {m, t, c, n, todo, act, nieuw};
 }
 // Een ronde voor Pip: eerst wat opgefrist moet worden en wat lastig is, maximaal 20 woorden.
+// Net toegevoegde woorden krijgen maximaal PIP_NIEUW vaste plekken, zodat ze dezelfde dag al voorbijkomen.
+const PIP_RONDE = 20, PIP_NIEUW = 5;
 function pipRonde(info){
   const rank = {opfrissen:0, lastig:1, bijna:2, nieuw:3, gekend:4};
+  const vrij = (info.nieuw || []).map(it => ({...it, t:(findWord(it) || {}).t || 0})).sort((a, b) => b.t - a.t).slice(0, PIP_NIEUW);
+  const vast = new Set(vrij.map(x => x.l + '|' + x.w));
   let items = [];
-  for(const l of info.act) for(const w of l.words) items.push({l:l.id, w:w.id, r:rank[status(w)]});
+  for(const l of info.act) for(const w of l.words) if(!vast.has(l.id + '|' + w.id)) items.push({l:l.id, w:w.id, r:rank[status(w)]});
   const todo = items.filter(x => x.r < 4);
-  items = todo.length ? todo : items;
-  shuffle(items).sort((a, b) => a.r - b.r);
-  return items.slice(0, todo.length ? 20 : 10).map(({l, w}) => ({l, w}));
+  if(!todo.length && !vrij.length) return shuffle(items).slice(0, 10).map(({l, w}) => ({l, w}));
+  shuffle(todo).sort((a, b) => a.r - b.r);
+  return [...vrij, ...todo].slice(0, PIP_RONDE).map(({l, w}) => ({l, w}));
 }
 function adventLijst(jaar){
   const a = adventJaar(jaar);
@@ -942,11 +946,16 @@ function adventHtml(){
   const av = adventVandaag(); if(!av) return '';
   const a = adventJaar(av.jaar), st = S.advent || {};
   const tot = Math.min(av.dag, 24), klaar = !a.open.includes(tot) && av.dag <= 24;
-  const kop = av.dag > 24 ? 'Advent: fijne kerst!' : (klaar ? 'Advent: luikje ' + tot + ' staat klaar' : 'Advent: luikje ' + tot + ' is open');
+  const kop = av.dag > 24 ? 'Advent: fijne kerst!' : (klaar ? 'Advent: luikje ' + tot + ' staat klaar' : 'Advent: luikje ' + tot + ' is open ✓');
   const gemist = Array.from({length:tot}, (_, i) => i + 1).filter(d => d < tot && !a.open.includes(d)).length;
+  // De kop gaat over vandaag; eerder overgeslagen luikjes noemen we rustig als extraatje.
+  const sub = st.uit ? 'Tik om in te klappen'
+    : klaar ? 'Tik om hem open te maken'
+    : gemist ? 'Je kunt ook nog ' + gemist + (gemist === 1 ? ' eerder luikje' : ' eerdere luikjes') + ' openen'
+    : 'Tik om de kalender te bekijken';
   let h = `<section class="advent${st.uit ? ' uit' : ''}${klaar ? ' klaar' : ''}">
     <button class="adv-kop" data-a="advent-toggle" aria-expanded="${!!st.uit}"><svg class="adv-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span class="adv-txt"><b>${kop}</b><span class="muted small">${st.uit ? 'Tik om in te klappen' : (gemist ? gemist + (gemist === 1 ? ' luikje' : ' luikjes') + ' nog niet geopend · tik om te openen' : 'Tik om de kalender te openen')}</span></span>
+      <span class="adv-txt"><b>${kop}</b><span class="muted small">${sub}</span></span>
       <span class="adv-pijl" aria-hidden="true">${st.uit ? '▴' : '▾'}</span></button>`;
   if(st.uit){
     h += `<div class="adv-grid">` + ADVENT.map(([, woord], i) => {
