@@ -18,7 +18,7 @@
 :root{
   --bg:#F4F5FB; --surface:#FFFFFF; --surface-2:#ECEDF7; --ink:#1D1B3B; --muted:#61627E; --line:#DEDFEC;
   --accent:#4A3ECF; --accent-ink:#FFFFFF; --accent-soft:#E6E3FB; --hand:#FF9A52; --fris:#E0701F; --fris-soft:#FDE6D3;
-  --good:#18925F; --good-soft:#DDF3E8; --warn:#C98A12; --warn-soft:#FBEFD4; --bad:#CF3F58; --bad-soft:#FBE1E6; --new:#B9BBD0;
+  --good:#18925F; --good-soft:#DDF3E8; --warn:#C98A12; --warn-soft:#FBEFD4; --bad:#CF3F58; --bad-soft:#FBE1E6; --new:#B9BBD0; --bijna:#2D7FD3; --bijna-ink:#1F6BB8; --bijna-soft:#DCEBFA;
   --f-display:ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
   --f-body:-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
   --r:14px;
@@ -27,7 +27,7 @@
 @media (prefers-color-scheme: dark){ :root{
   --bg:#121224; --surface:#1C1C33; --surface-2:#26263F; --ink:#EDEDF8; --muted:#A3A4C0; --line:#33344F;
   --accent:#8C82FF; --accent-ink:#13122A; --accent-soft:#2C2858; --hand:#FFAD70; --fris:#FF9F5C; --fris-soft:#3F2A1A;
-  --good:#45C98F; --good-soft:#173A2C; --warn:#F0B84A; --warn-soft:#3B3017; --bad:#FF7088; --bad-soft:#40202A; --new:#55577A;
+  --good:#45C98F; --good-soft:#173A2C; --warn:#F0B84A; --warn-soft:#3B3017; --bad:#FF7088; --bad-soft:#40202A; --new:#55577A; --bijna:#5AA8F0; --bijna-ink:#7DBBF5; --bijna-soft:#17304A;
   color-scheme:dark;
 }}
 *{box-sizing:border-box}
@@ -74,7 +74,7 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .stat b{display:block; font-family:var(--f-display); font-size:1.6rem; font-variant-numeric:tabular-nums; line-height:1.1}
 .stat span{font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:6px}
 .dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none}
-.d-gekend{background:var(--good)} .d-opfrissen{background:var(--fris)} .d-bijna{background:var(--warn)} .d-lastig{background:var(--bad)} .d-nieuw{background:var(--new)}
+.d-gekend{background:var(--good)} .d-opfrissen{background:var(--fris)} .d-bijna{background:var(--bijna)} .d-lastig{background:var(--bad)} .d-nieuw{background:var(--new)}
 
 .lists{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px}
 .card-btn{font:inherit; color:inherit; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:10px; min-width:0}
@@ -82,7 +82,8 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .card-btn h3{font-size:1.15rem; flex:1 1 auto; min-width:0; overflow-wrap:break-word; -webkit-hyphens:auto; hyphens:auto}
 .bar{display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--surface-2)}
 .bar i{display:block; height:100%}
-.bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--warn)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)}
+.bar i + i{border-left:2px solid var(--surface)}  /* naadje: zo zie je losse vlakjes, ook als twee kleuren naast elkaar staan */
+.bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--bijna)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)}
 
 .empty{text-align:center; padding:40px 18px; align-items:center}
 .empty .mark{width:64px; height:64px; border-radius:18px}
@@ -109,7 +110,7 @@ textarea{min-height:150px; resize:vertical}
 .word .txt p{color:var(--muted); font-size:.9rem; overflow-wrap:anywhere}
 .score{font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
 .tag{font-size:.8rem; font-weight:800; border-radius:99px; padding:3px 10px; white-space:nowrap}
-.t-gekend{background:var(--good-soft); color:var(--good)} .t-opfrissen{background:var(--fris-soft); color:var(--fris)} .t-bijna{background:var(--warn-soft); color:var(--warn)} .t-lastig{background:var(--bad-soft); color:var(--bad)} .t-nieuw{background:var(--surface-2); color:var(--muted)}
+.t-gekend{background:var(--good-soft); color:var(--good)} .t-opfrissen{background:var(--fris-soft); color:var(--fris)} .t-bijna{background:var(--bijna-soft); color:var(--bijna-ink)} .t-lastig{background:var(--bad-soft); color:var(--bad)} .t-nieuw{background:var(--surface-2); color:var(--muted)}
 .word.editing{background:var(--surface-2)}
 
 .confirm{background:var(--bad-soft); border-radius:12px; padding:12px 14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
@@ -331,7 +332,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-08';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-09';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';

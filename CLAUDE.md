@@ -110,7 +110,7 @@ Nieuwe opslagsleutel? Voeg een lezer toe aan `LEZERS`, laat de save-functie `gez
 
 ## Uiterlijk en gevoel
 
-- CSS-variabelen bovenin (`--accent` paars `#4A3ECF`, `--hand` oranje, `--good`, `--fris`, enz.), met een eigen set voor donkere modus. Lettertypes: `--f-display` (rond), `--f-body` (systeem). Nieuwe stijlen onderaan toevoegen en bestaande kleuren hergebruiken.
+- CSS-variabelen bovenin (`--accent` paars `#4A3ECF`, `--hand` oranje, `--good`, `--fris`, `--bijna` blauw, enz.; de statuskleuren moeten duidelijk van elkaar verschillen), met een eigen set voor donkere modus. Lettertypes: `--f-display` (rond), `--f-body` (systeem). Nieuwe stijlen onderaan toevoegen en bestaande kleuren hergebruiken.
 - Knoppen: `.btn` (`.primary`, `.ghost`, `.sm`, `.big`), keuzes als `.chip` met `aria-pressed`. Eén duidelijke hoofdknop per scherm.
 - **Beweging** (naar de apple-design-principes, sectie "Gevoel" onderaan de CSS):
   - knoppen reageren al bij aanraken (`:active`, schaal 0.96; hiervoor is de lege `touchstart`-listener nodig op iOS);
