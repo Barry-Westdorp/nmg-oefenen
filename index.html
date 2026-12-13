@@ -467,12 +467,16 @@ function streak(){
   const {n, rust} = reeksTot(d, !vandaag);
   const gisteren = new Date(nu()); gisteren.setHours(12, 0, 0, 0); gisteren.setDate(gisteren.getDate() - 1);
   // Langste reeks in de bewaarde dagen: alleen nodig op de laatste dag van elk blok geoefende dagen.
-  let best = 0;
+  // bestVoor: de langste reeks die al voorbij was voordat de huidige begon (om een verbroken record te herkennen).
+  const begin = new Date(d); begin.setDate(begin.getDate() - Math.max(0, n - 1)); const beginK = n ? dkey(begin) : '9999';
+  let best = 0, bestVoor = 0;
   for(const k of Object.keys(DAGEN).filter(telt)){
     const t = new Date(k + 'T12:00:00'), na = new Date(t); na.setDate(na.getDate() + 1);
-    if(!telt(dkey(na))) best = Math.max(best, reeksTot(t).n);
+    if(telt(dkey(na))) continue;
+    const r = reeksTot(t).n; best = Math.max(best, r);
+    if(k < beginK) bestVoor = Math.max(bestVoor, r);
   }
-  return {n, vandaag, best:Math.max(best, n), rust, rustGisteren:rust.includes(dkey(gisteren)), nog:Math.max(0, DAG_MIN - (DAGEN[vandaagK] || 0))};
+  return {n, vandaag, best:Math.max(best, n), bestVoor, rust, rustGisteren:rust.includes(dkey(gisteren)), nog:Math.max(0, DAG_MIN - (DAGEN[vandaagK] || 0))};
 }
 function saveRecord(){ try{ const j = JSON.stringify({best:RECORD}); localStorage.setItem(LS_RECORD, j); gezien[LS_RECORD] = j; }catch(e){} }
 // Het record wordt nooit kleiner. Bijwerken als de bewaarde dagen een langere reeks laten zien.
@@ -514,20 +518,30 @@ function medSvg(soort, grijs, n){
   if(soort === 'trofee') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H3.5v1.5a3.5 3.5 0 0 0 3.5 3.5M17 5h3.5v1.5a3.5 3.5 0 0 1-3.5 3.5" stroke="${k}" stroke-width="1.8" fill="none"/><path d="M6.5 2.5h11v6a5.5 5.5 0 0 1-11 0z" fill="${k}"/><path d="M10.5 13.5h3v3.5h-3z" fill="${k}"/><rect x="7" y="17" width="10" height="4.5" rx="1.2" fill="${grijs ? k : '#B9851A'}"/>${grijs ? '' : n > 1 ? `<text x="12" y="10.6" font-size="8" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">${n}</text>` : '<path d="M12 4.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="#fff" opacity=".9"/>'}</svg>`;
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 1.5l3 8M16.5 1.5l-3 8" stroke="${grijs ? k : 'var(--accent)'}" stroke-width="3.2" stroke-linecap="round"/><circle cx="12" cy="15" r="7.5" fill="${k}" stroke="var(--surface)" stroke-width="1.5"/>${grijs ? '' : '<path d="M12 11l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" fill="#fff" opacity=".9"/>'}</svg>`;
 }
+// Het volgende doel. Na een onderbreking ligt het dichtbij: een mijlpaal die ze opnieuw haalt,
+// of haar record verbreken als dat eerder komt. Zit ze op haar record, dan is het de volgende nieuwe medaille.
+function volgendDoel(st, rec){
+  if(st.n >= rec){ const m = inKast(rec).volgende; return {soort:'nieuw', m, nog:m.d - st.n}; }
+  const m = medailles(st.n + 1).find(x => x.d > st.n);
+  if(m.d > rec) return {soort:'record', nog:rec + 1 - st.n};
+  return {soort:'weer', m, nog:m.d - st.n};
+}
 const medItem = (m, cls) => `<span class="med${cls || ''}" role="listitem" title="${m.naam} op rij" aria-label="Medaille: ${m.naam} op rij">${medSvg(m.soort, false, m.n)}<small>${m.kort}</small></span>`;
 // De prijzenkast: behaalde medailles in kleur, de volgende grijs. Wat je hebt gehaald, blijft van jou.
 // nieuw: net verdiende medaille; anim: alleen de eerste keer laten zien hoe de kleine medailles erin opgaan.
 function prijzenkast(nieuw, anim){
   const st = streak(), rec = Math.max(RECORD, st.n);
   if(!rec) return '';
-  const {tonen, volgende} = inKast(rec);
+  const {tonen} = inKast(rec);
   let h = '<div class="kast" role="list" aria-label="Medailles voor dagen op rij">';
   for(const m of tonen){
     const isNieuw = nieuw && m.d === nieuw.d;
     if(isNieuw && anim) for(const x of ingewisseld(m)) h += medItem(x, ' weg').replace('role="listitem"', 'aria-hidden="true"');
     h += medItem(m, isNieuw ? (anim ? ' nieuw' + (ingewisseld(m).length ? ' na-wissel' : '') : ' net') : '');
   }
-  if(volgende){ const nog = volgende.d - st.n; h += `<span class="med nog" role="listitem" aria-label="Volgende medaille: ${volgende.naam} op rij, nog ${nog} ${nog === 1 ? 'dag' : 'dagen'}">${medSvg(volgende.soort, true)}<small>${volgende.kort}: nog ${nog} ${nog === 1 ? 'dag' : 'dagen'}</small></span>`; }
+  const dl = volgendDoel(st, rec), nog = dl.nog + ' ' + (dl.nog === 1 ? 'dag' : 'dagen');
+  const uitleg = dl.soort === 'nieuw' ? 'Volgende medaille: ' + dl.m.naam + ' op rij' : dl.soort === 'weer' ? 'Volgend doel: weer ' + dl.m.naam + ' op rij' : 'Volgend doel: je record van ' + rec + ' dagen verbreken';
+  h += `<span class="med nog" role="listitem" aria-label="${uitleg}, nog ${nog}">${medSvg(dl.m ? dl.m.soort : 'goud', true)}<small>${dl.m ? dl.m.kort : 'record'}: nog ${nog}</small></span>`;
   return h + '</div>';
 }
 function medailleTekst(m){
@@ -1006,7 +1020,8 @@ function pipInfo(){
     return {m, t, c, n, todo, act, nieuw};
   }
   if(f === 'zomer' && m === 'blij') t = dagPick([t, t, 'Lekker weer om even te oefenen. Zonnebril op en gaan!']);
-  if(n && st.rustGisteren && !st.vandaag) t = 'Gisteren was een rustdag. Je reeks van ' + st.n + ' dagen staat nog! Oefen vandaag ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan gaat hij door.';
+  if(n && !st.n && RECORD >= 3 && m !== 'mist') t = 'Je reeks is even gestopt, geeft niks.' + (RECORD >= 7 ? ' Je medailles blijven van jou.' : '') + ' Zullen we een nieuwe reeks beginnen?';
+  else if(n && st.rustGisteren && !st.vandaag) t = 'Gisteren was een rustdag. Je reeks van ' + st.n + ' dagen staat nog! Oefen vandaag ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan gaat hij door.';
   else if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
   if(nieuw.length && (m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag))
@@ -1416,6 +1431,8 @@ function viewDone(){
   else { pt = 'Knap dat je doorzet! Met elke ronde wordt het makkelijker.'; }
   if(q.streakNu){
     if(q.medaille){ pm = 'super'; pt = medailleTekst(q.medaille); }
+    else if(q.recordWeer){ pm = 'super'; pt = 'Nieuw record: ' + q.recordWeer + ' dagen op rij! Je hebt je oude record verbroken. Wat knap!'; }
+    else if(q.weer){ pm = 'super'; pt = 'Weer ' + (q.weer.d === 7 ? 'een hele week' : q.weer.d === 30 ? 'een hele maand' : q.weer.naam) + ' op rij! Je bent er weer helemaal in.'; }
     else if(q.streakNu > 1){ pt = 'Vandaag telt mee: ' + q.streakNu + ' dagen op rij! ' + pt; }
     else { pt = 'Je reeks is begonnen! Kom morgen weer, dan wordt het 2 dagen op rij.'; }
   }
@@ -1469,7 +1486,10 @@ function answer(known){
     const nieuw = medailles(st.n).filter(m => m.d > voor && m.d <= st.n);
     if(st.n > RECORD){ RECORD = st.n; saveRecord(); }
     if(nieuw.length) q.medaille = nieuw[nieuw.length - 1];
-    toast(q.medaille ? 'Je hebt een medaille verdiend: ' + q.medaille.naam + ' op rij!' : st.n > 1 ? 'Vandaag telt mee: ' + st.n + ' dagen op rij!' : 'Vandaag telt mee! Je reeks is begonnen.');
+    // Na een onderbreking: Pip viert een oud record dat verbroken wordt, en elke mijlpaal die ze opnieuw haalt.
+    else if(st.n > voor && voor >= 7 && st.bestVoor === voor) q.recordWeer = st.n;
+    else if(st.n <= voor) q.weer = medailles(st.n).find(m => m.d === st.n) || null;
+    toast(q.medaille ? 'Je hebt een medaille verdiend: ' + q.medaille.naam + ' op rij!' : q.recordWeer ? 'Nieuw record: ' + st.n + ' dagen op rij!' : q.weer ? 'Weer ' + q.weer.naam + ' op rij!' : st.n > 1 ? 'Vandaag telt mee: ' + st.n + ' dagen op rij!' : 'Vandaag telt mee! Je reeks is begonnen.');
   }
   const key = JSON.stringify([it.l, it.w]);
   if(known){ q.done++; if(!q.missed.has(key)) q.firstTry++; }
