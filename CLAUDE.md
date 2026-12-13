@@ -54,7 +54,8 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 |---|---|
 | `nmg-oefenen-v1` | lijsten met woorden (de kern) |
 | `nmg-oefenen-groepen` | eigen groepen van lijsten |
-| `nmg-oefenen-dagen` | aantal geoefende kaarten per dag (voor de reeks) |
+| `nmg-oefenen-dagen` | aantal geoefende kaarten per dag (voor de reeks), ouder dan 400 dagen wordt opgeruimd |
+| `nmg-oefenen-record` | `{best}`: langste reeks ooit, wordt nooit kleiner (medailles volgen hieruit) |
 | `nmg-oefenen-instellingen` | `SET`: opfristermijn, verjaardag, back-upherinnering |
 | `nmg-oefenen-advent` | geopende luikjes per jaar |
 | `nmg-oefenen-herstelpunten` | automatische kopieën (max. 10) |
@@ -83,7 +84,8 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 - **Zelf kiezen** (`viewSetup` + `pool()`): lijsten (ook per groep), filter (alles, nog niet gekend, lastig, nieuw, laatst toegevoegd) en een aantal, met een eigen invulvak. Het eigen aantal werkt de teller bij zonder `render()`, anders sluit het toetsenbord en mist de tik op Start.
 - **Tegels op het beginscherm** zijn klikbaar en tonen de woorden per status, met "Oefen deze N".
 - Tijdens de ronde wordt alles gehusseld. Een woord dat ze niet weet, komt 2-4 kaarten later terug.
-- **Reeks**: een dag telt mee na `DAG_MIN` (5) kaarten.
+- **Reeks**: een dag telt mee na `DAG_MIN` (5) kaarten. Eén gemiste dag per `RUST_PER` (14) dagen is een **rustdag** en breekt de reeks niet (`reeksTot`); hij telt mee in het aantal en staat als maantje in het weekbalkje.
+- **Medailles** (`medailles()`, `prijzenkast()`): 1, 2, 3 weken, daarna elke maand (30 dagen) plus 100 dagen, en elk jaar een trofee. Behaald = tot en met `RECORD`, dus ze blijven als de reeks breekt. Een nieuwe medaille wordt vastgesteld op het moment dat vandaag gaat meetellen (`answer`, `q.medaille`); Pip viert hem op het eindscherm en vraagt dan niet om een back-up.
 
 ## Pip
 
