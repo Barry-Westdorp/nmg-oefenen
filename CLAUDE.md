@@ -91,6 +91,7 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 ## Pip
 
 Het figuurtje (SVG) op het beginscherm en het eindscherm. Stemmingen: super, blij, nieuw, twijfel, mist.
+- **3D-look** zonder bibliotheek of filters: alleen verlopen (`PIP_DEFS`, ids `p3-*`, in elke Pip-tekening opgenomen) en helpers `zacht()` (zachte schaduw), `glimp()` (glans), `relief()` (lijn met schaduwrand), `bolOog()`. Licht komt van linksboven. Nieuwe versieringen ook zo tekenen, met een schaduw op het hoofd (`HOED_SCHADUW`).
 - **Versieringen door het jaar** (`feestdag()`, voorrang in deze volgorde): verjaardag (eigen datum) > Pasen > Koningsdag (1 dag, 26 april als 27 april op zondag valt) > Dag van de Gebarentalen (23 sept: vlaggenlijn en dovenapplaus) > zomer (juli/aug, zonnebril op het hoofd, bewust) > pietenmuts (15 nov-5 dec) > kerstmuts (6-26 dec) > feesthoedje (27 dec-1 jan).
 - **Adventskalender** in december, met een eigen lijst "Winter en feestdagen".
 - **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop.

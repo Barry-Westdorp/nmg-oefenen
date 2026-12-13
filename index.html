@@ -830,20 +830,57 @@ function viewRestore(){
 // verjaardag (eigen datum), Pasen (Goede Vrijdag t/m tweede paasdag), Koningsdag (27 april, of 26 als de 27e een zondag is),
 // zomer (juli en augustus), Dag van de Gebarentalen (23 september), pietenmuts 15 nov t/m 5 dec, kerstmuts 6 t/m 26 dec,
 // feesthoedje 27 dec t/m 1 jan.
+// Pip in 3D: licht van linksboven, glans, randlicht, en zachte schaduwen. Alles met verlopen (gradients), zonder filters,
+// zodat het op de iPad licht blijft. De verlopen staan in PIP_DEFS en worden in elke Pip-tekening opgenomen.
+const PIP_STOPS = stops => stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('');
+const rg = (id, cx, cy, r, stops) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${PIP_STOPS(stops)}</radialGradient>`;
+const lg = (id, stops, x2, y2) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2 == null ? 1 : x2}" y2="${y2 || 0}">${PIP_STOPS(stops)}</linearGradient>`;
+const PIP_DEFS = '<defs>' + [
+  rg('p3-lijf', '36%', '28%', '78%', [[0,'#A9A2FF'],[.3,'#6F63F2'],[.7,'#4033C4'],[1,'#1E1770']]),
+  rg('p3-rand', '80%', '80%', '55%', [[.6,'#C9B8FF',0],[1,'#C9B8FF',.55]]),
+  rg('p3-buik', '50%', '100%', '60%', [[0,'#120D4A',.45],[1,'#120D4A',0]]),
+  rg('p3-hand', '32%', '28%', '80%', [[0,'#B3ACFF'],[.5,'#6458EC'],[1,'#2A2196']]),
+  rg('p3-schaduw', '50%', '50%', '50%', [[0,'#120D4A',.5],[.6,'#120D4A',.15],[1,'#120D4A',0]]),
+  rg('p3-glans', '50%', '50%', '50%', [[0,'#fff',.8],[1,'#fff',0]]),
+  rg('p3-oog', '38%', '32%', '72%', [[0,'#fff'],[.7,'#EEECFB'],[1,'#BDB8E6']]),
+  rg('p3-pupil', '35%', '30%', '75%', [[0,'#4A4673'],[1,'#0E0C24']]),
+  rg('p3-wang', '50%', '50%', '50%', [[0,'#FF8F5A',.8],[1,'#FF8F5A',0]]),
+  rg('p3-traan', '35%', '30%', '80%', [[0,'#E3F2FF'],[.5,'#8FC8FF'],[1,'#3D8BD6']]),
+  rg('p3-mond', '50%', '20%', '90%', [[0,'#3A2C7A'],[1,'#0E0A36']]),
+  rg('p3-tong', '40%', '30%', '80%', [[0,'#FF9DB0'],[1,'#C93A55']]),
+  rg('p3-goud', '35%', '30%', '75%', [[0,'#FFF1B0'],[.45,'#F2C230'],[1,'#B9851A']]),
+  rg('p3-wit', '35%', '30%', '75%', [[0,'#fff'],[.6,'#F1EFFA'],[1,'#BEB9DA']]),
+  lg('p3-rood', [[0,'#FF8597'],[.45,'#D6455D'],[1,'#7E1A2E']]),
+  lg('p3-geel', [[0,'#FFE58A'],[.5,'#F2C230'],[1,'#A87C0C']]),
+  lg('p3-groen', [[0,'#7FE6D3'],[.5,'#2BB5A0'],[1,'#126A5D']]),
+  lg('p3-oranje', [[0,'#FFBE80'],[.5,'#F28C28'],[1,'#A9520C']]),
+  lg('p3-bont', [[0,'#fff'],[1,'#CFCAE6']], 0, 1),
+  lg('p3-doos', [[0,'#ECC08C'],[.5,'#D39A5C'],[1,'#94602B']]),
+  lg('p3-deksel', [[0,'#DDA068'],[.5,'#B9773A'],[1,'#7D4A1C']]),
+  lg('p3-bril', [[0,'#5A5585'],[1,'#0E0C24']], 0, 1),
+  lg('p3-oor', [[0,'#FFC79E'],[1,'#F2843F']])
+].join('') + '</defs>';
+const zacht = (cx, cy, rx, ry, o) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#p3-schaduw)"${o == null ? '' : ` opacity="${o}"`}/>`;
+const glimp = (cx, cy, rx, ry, rot, o) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#p3-glans)" transform="rotate(${rot} ${cx} ${cy})"${o == null ? '' : ` opacity="${o}"`}/>`;
+// Een lijn (oog, mond, wenkbrauw) met een donkere rand eronder, zodat hij in het lijf lijkt te liggen.
+const relief = (d, w, kleur) => `<path d="${d}" stroke="#120D4A" stroke-opacity=".4" stroke-width="${w + 1}" fill="none" stroke-linecap="round" transform="translate(0 2)"/><path d="${d}" stroke="${kleur || '#fff'}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+// Een bol oog in een kuiltje: schaduw, oogbol, pupil en twee lichtpuntjes.
+const bolOog = (cx, cy, r, px, py, pr) => zacht(cx + 1, cy + 3.5, r + 3, r + 2.5, .9) + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#p3-oog)"/><circle cx="${px}" cy="${py}" r="${pr}" fill="url(#p3-pupil)"/><circle cx="${px + pr * .38}" cy="${py - pr * .46}" r="${pr * .38}" fill="#fff"/><circle cx="${px - pr * .3}" cy="${py + pr * .42}" r="${pr * .18}" fill="#fff" opacity=".7"/>`;
+const HOED_SCHADUW = zacht(60, 45, 34, 8, .9);
 const HOED = {
-  piet:'<path d="M24 46 Q14 24 46 14 Q82 6 102 26 Q108 38 96 42 Q62 30 24 46 Z" fill="#F2C230"/><path d="M24 46 Q62 30 96 42" stroke="#C99A12" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="56" cy="13" r="4" fill="#C99A12"/><path d="M86 28 Q96 6 116 -2 Q112 12 100 22 Q94 28 88 32 Z" fill="#D6455D"/><path d="M90 28 Q100 10 112 2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>',
-  kerst:'<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="#D6455D"/><rect x="27" y="32" width="66" height="10" rx="5" fill="#fff"/><circle cx="101" cy="26" r="6.5" fill="#fff"/>',
-  feest:'<defs><clipPath id="pipFeestClip"><path d="M34 40 Q60 28 86 38 L66 -10 Z"/></clipPath></defs><path d="M34 40 Q60 28 86 38 L66 -10 Z" fill="#2BB5A0"/><g clip-path="url(#pipFeestClip)" stroke="#fff" stroke-width="5"><path d="M20 22 L100 8 M20 34 L100 20 M20 10 L100 -4"/></g><circle cx="66" cy="-11" r="6.5" fill="#F2C230"/><path d="M33 40 Q60 28 87 38" stroke="#F2C230" stroke-width="6" fill="none" stroke-linecap="round"/>',
-  jarig:'<g transform="rotate(-14 60 32)"><path d="M40 34 L60 -8 L80 34 Z" fill="#D6455D"/><circle cx="52" cy="22" r="3" fill="#fff"/><circle cx="64" cy="12" r="3" fill="#fff"/><circle cx="67" cy="27" r="3" fill="#fff"/><circle cx="60" cy="-9" r="6" fill="#F2C230"/><rect x="38" y="31" width="44" height="6" rx="3" fill="#fff"/></g>',
-  koning:'<g transform="rotate(-8 60 30)"><path d="M38 38 L36 18 L47 28 L54 12 L60 24 L66 12 L73 28 L84 18 L82 38 Z" fill="#F28C28"/><rect x="37" y="32" width="46" height="7" rx="3" fill="#D9701A"/><circle cx="36" cy="17" r="3" fill="#F2C230"/><circle cx="54" cy="11" r="3" fill="#F2C230"/><circle cx="66" cy="11" r="3" fill="#F2C230"/><circle cx="84" cy="17" r="3" fill="#F2C230"/></g>',
-  zomer:'<g transform="rotate(-6 60 31)"><path d="M28 34 L38 31 M82 31 L92 34" stroke="#1D1B3B" stroke-width="3" stroke-linecap="round"/><rect x="37" y="25" width="20" height="12" rx="5" fill="#1D1B3B"/><rect x="63" y="25" width="20" height="12" rx="5" fill="#1D1B3B"/><path d="M57 30 h6" stroke="#1D1B3B" stroke-width="3"/><path d="M41 28 h5 M67 28 h5" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/></g>'
+  piet:HOED_SCHADUW + '<path d="M24 46 Q14 24 46 14 Q82 6 102 26 Q108 38 96 42 Q62 30 24 46 Z" fill="url(#p3-geel)"/>' + glimp(42, 26, 12, 5, -20, .8) + '<path d="M24 46 Q62 30 96 42" stroke="#A87C0C" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M26 44 Q62 29 94 40" stroke="#FFE58A" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="56" cy="13" r="4.2" fill="url(#p3-goud)"/><path d="M86 28 Q96 6 116 -2 Q112 12 100 22 Q94 28 88 32 Z" fill="url(#p3-rood)"/><path d="M90 28 Q100 10 112 2" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>',
+  kerst:HOED_SCHADUW + '<path d="M30 38 Q40 8 74 12 Q96 14 100 26 L88 36 Z" fill="url(#p3-rood)"/><path d="M74 12 Q96 14 100 26 L88 36 Q86 22 74 12 Z" fill="#5A0F1F" opacity=".3"/>' + glimp(50, 21, 11, 4.5, -25, .7) + '<rect x="27" y="32" width="66" height="10" rx="5" fill="url(#p3-bont)"/><path d="M32 34 h56" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' + zacht(102, 30, 7, 4, .7) + '<circle cx="101" cy="26" r="6.5" fill="url(#p3-wit)"/>',
+  feest:HOED_SCHADUW + '<defs><clipPath id="pipFeestClip"><path d="M34 40 Q60 28 86 38 L66 -10 Z"/></clipPath></defs><path d="M34 40 Q60 28 86 38 L66 -10 Z" fill="url(#p3-groen)"/><g clip-path="url(#pipFeestClip)" stroke="#fff" stroke-width="5" opacity=".9"><path d="M20 22 L100 8 M20 34 L100 20 M20 10 L100 -4"/></g><path d="M66 -10 L86 38 Q78 35 72 34 Z" fill="#0B4A40" opacity=".25"/>' + glimp(56, 16, 6, 10, 20, .6) + '<circle cx="66" cy="-11" r="6.5" fill="url(#p3-goud)"/><path d="M33 40 Q60 28 87 38" stroke="url(#p3-geel)" stroke-width="6" fill="none" stroke-linecap="round"/>',
+  jarig:HOED_SCHADUW + '<g transform="rotate(-14 60 32)"><path d="M40 34 L60 -8 L80 34 Z" fill="url(#p3-rood)"/>' + glimp(53, 14, 5, 10, 15, .6) + '<circle cx="52" cy="22" r="3" fill="url(#p3-wit)"/><circle cx="64" cy="12" r="3" fill="url(#p3-wit)"/><circle cx="67" cy="27" r="3" fill="url(#p3-wit)"/><circle cx="60" cy="-9" r="6" fill="url(#p3-goud)"/><rect x="38" y="31" width="44" height="6" rx="3" fill="url(#p3-bont)"/></g>',
+  koning:HOED_SCHADUW + '<g transform="rotate(-8 60 30)"><path d="M38 38 L36 18 L47 28 L54 12 L60 24 L66 12 L73 28 L84 18 L82 38 Z" fill="url(#p3-oranje)"/>' + glimp(48, 28, 7, 4, -10, .7) + '<rect x="37" y="32" width="46" height="7" rx="3" fill="url(#p3-deksel)"/><circle cx="36" cy="17" r="3.2" fill="url(#p3-goud)"/><circle cx="54" cy="11" r="3.2" fill="url(#p3-goud)"/><circle cx="66" cy="11" r="3.2" fill="url(#p3-goud)"/><circle cx="84" cy="17" r="3.2" fill="url(#p3-goud)"/></g>',
+  zomer:zacht(60, 37, 28, 6, .7) + '<g transform="rotate(-6 60 31)"><path d="M28 34 L38 31 M82 31 L92 34" stroke="#1D1B3B" stroke-width="3" stroke-linecap="round"/><rect x="37" y="25" width="20" height="12" rx="5" fill="url(#p3-bril)"/><rect x="63" y="25" width="20" height="12" rx="5" fill="url(#p3-bril)"/><path d="M57 30 h6" stroke="#1D1B3B" stroke-width="3"/><path d="M41 28 h5 M67 28 h5" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/><path d="M50 34 l4 -4 M76 34 l4 -4" stroke="#fff" stroke-width="1.2" opacity=".4" stroke-linecap="round"/></g>'
 };
 // Wat achter of naast Pip komt (niet op het hoofd).
-const PASEN_OREN = '<g transform="rotate(-14 44 14)"><ellipse cx="44" cy="12" rx="9" ry="22" fill="var(--accent)"/><ellipse cx="44" cy="12" rx="4.5" ry="15" fill="var(--hand)"/></g><g transform="rotate(14 76 14)"><ellipse cx="76" cy="12" rx="9" ry="22" fill="var(--accent)"/><ellipse cx="76" cy="12" rx="4.5" ry="15" fill="var(--hand)"/></g>';
-const ZON = '<g><circle cx="104" cy="-8" r="7" fill="#F2C230"/><path d="M104 -20 v-3 M116 -8 h3 M92 -8 h-3 M112 -16 l2 -2 M96 -16 l-2 -2" stroke="#F2C230" stroke-width="2" stroke-linecap="round"/></g>';
-const VLAGGEN = '<path d="M-4 0 Q60 30 124 0" stroke="#8C6A3F" stroke-width="1.5" fill="none"/>' + [[6,'#D6455D'],[24,'#F2C230'],[42,'#2BB5A0'],[60,'#F28C28'],[78,'#2BB5A0'],[96,'#F2C230'],[114,'#D6455D']].map(([x, c]) => { const y = Math.round(15 * (1 - ((x - 60) / 64) ** 2) * 10) / 10; return `<path d="M${x - 7} ${y} L${x + 7} ${y} L${x} ${y + 12} Z" fill="${c}"/>`; }).join('');
+const PASEN_OREN = '<g transform="rotate(-14 44 14)"><ellipse cx="44" cy="12" rx="9" ry="22" fill="url(#p3-hand)"/><ellipse cx="44" cy="12" rx="4.5" ry="15" fill="url(#p3-oor)"/>' + glimp(40, 2, 2.5, 7, 0, .6) + '</g><g transform="rotate(14 76 14)"><ellipse cx="76" cy="12" rx="9" ry="22" fill="url(#p3-hand)"/><ellipse cx="76" cy="12" rx="4.5" ry="15" fill="url(#p3-oor)"/>' + glimp(72, 2, 2.5, 7, 0, .6) + '</g>';
+const ZON = '<g><path d="M104 -20 v-3 M116 -8 h3 M92 -8 h-3 M112 -16 l2 -2 M96 -16 l-2 -2" stroke="#F2C230" stroke-width="2" stroke-linecap="round"/><circle cx="104" cy="-8" r="7" fill="url(#p3-goud)"/>' + glimp(101.5, -10.5, 2.5, 1.6, -30) + '</g>';
+const VLAGGEN = '<path d="M-4 0 Q60 30 124 0" stroke="#8C6A3F" stroke-width="1.5" fill="none"/>' + [[6,'#D6455D'],[24,'#F2C230'],[42,'#2BB5A0'],[60,'#F28C28'],[78,'#2BB5A0'],[96,'#F2C230'],[114,'#D6455D']].map(([x, c]) => { const y = Math.round(15 * (1 - ((x - 60) / 64) ** 2) * 10) / 10; return `<path d="M${x - 7} ${y} L${x + 7} ${y} L${x} ${y + 12} Z" fill="${c}"/><path d="M${x} ${y} L${x + 7} ${y} L${x} ${y + 12} Z" fill="#000" opacity=".18"/><path d="M${x - 6} ${y + .8} L${x - 1} ${y + .8}" stroke="#fff" stroke-width="1" opacity=".5" stroke-linecap="round"/>`; }).join('');
 const APPLAUS_LIJNEN = '<path d="M-8 22 q-4 6 0 12 M-14 18 q-6 10 0 20 M128 22 q4 6 0 12 M134 18 q6 10 0 20" stroke="#F2C230" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
-const CONFETTI = '<g><rect x="8" y="14" width="6" height="3" fill="#F2C230" transform="rotate(30 11 15)"/><rect x="104" y="40" width="6" height="3" fill="#2BB5A0" transform="rotate(-25 107 41)"/><rect x="16" y="52" width="5" height="3" fill="#D6455D" transform="rotate(60 18 53)"/><circle cx="100" cy="12" r="2.5" fill="#D6455D"/><circle cx="24" cy="4" r="2" fill="#2BB5A0"/><rect x="110" y="66" width="5" height="3" fill="#F2C230" transform="rotate(15 112 67)"/></g>';
+const CONFETTI = '<g><rect x="8" y="14" width="6" height="3" fill="#F2C230" transform="rotate(30 11 15)"/><rect x="104" y="40" width="6" height="3" fill="#2BB5A0" transform="rotate(-25 107 41)"/><rect x="16" y="52" width="5" height="3" fill="#D6455D" transform="rotate(60 18 53)"/><circle cx="100" cy="12" r="2.5" fill="url(#p3-tong)"/><circle cx="24" cy="4" r="2" fill="#2BB5A0"/><rect x="110" y="66" width="5" height="3" fill="#F2C230" transform="rotate(15 112 67)"/></g>';
 const geldigJarig = v => typeof v === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
 // Eerste paasdag (Gregoriaanse kalender, methode van Meeus).
 function paasdag(j){
@@ -871,36 +908,42 @@ function feestdag(){
   return null;
 }
 function pipSvg(m, doos){
+  const blijOgen = bolOog(46, 58, 9, 47.5, 59.5, 5) + bolOog(74, 58, 9, 75.5, 59.5, 5);
   const eyes = {
-    super:'<path d="M38 58 q8 -9 16 0 M66 58 q8 -9 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
-    blij:'<circle cx="46" cy="58" r="8.5" fill="#fff"/><circle cx="74" cy="58" r="8.5" fill="#fff"/><circle cx="47.5" cy="59" r="4.5" fill="#1D1B3B"/><circle cx="75.5" cy="59" r="4.5" fill="#1D1B3B"/><circle cx="49" cy="57" r="1.5" fill="#fff"/><circle cx="77" cy="57" r="1.5" fill="#fff"/>',
-    nieuw:'<circle cx="46" cy="58" r="8.5" fill="#fff"/><circle cx="74" cy="58" r="8.5" fill="#fff"/><circle cx="47.5" cy="59" r="4.5" fill="#1D1B3B"/><circle cx="75.5" cy="59" r="4.5" fill="#1D1B3B"/><circle cx="49" cy="57" r="1.5" fill="#fff"/><circle cx="77" cy="57" r="1.5" fill="#fff"/>',
-    twijfel:'<circle cx="46" cy="59" r="8" fill="#fff"/><circle cx="74" cy="59" r="8" fill="#fff"/><circle cx="45" cy="61" r="4.2" fill="#1D1B3B"/><circle cx="73" cy="61" r="4.2" fill="#1D1B3B"/><path d="M37 46 l16 3 M67 45 q8 -5 16 1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    mist:'<path d="M38 60 q8 6 16 0 M66 60 q8 6 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M37 50 l14 -4 M83 50 l-14 -4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M84 64 q4 7 0 10 q-4 -3 0 -10z" fill="#8FC8FF"/>'
+    super:relief('M38 58 q8 -9 16 0 M66 58 q8 -9 16 0', 4),
+    blij:blijOgen,
+    nieuw:blijOgen,
+    twijfel:bolOog(46, 59, 8, 45, 61, 4.2) + bolOog(74, 59, 8, 73, 61, 4.2) + relief('M37 46 l16 3 M67 45 q8 -5 16 1', 3),
+    mist:relief('M38 60 q8 6 16 0 M66 60 q8 6 16 0', 4) + relief('M37 50 l14 -4 M83 50 l-14 -4', 3) + '<path d="M84 64 q4.5 7.5 0 10.5 q-4.5 -3 0 -10.5z" fill="url(#p3-traan)"/><ellipse cx="82.8" cy="70" rx=".9" ry="1.6" fill="#fff" opacity=".85"/>'
   }[m];
   const mouth = {
-    super:'<path d="M46 73 q14 20 28 0 z" fill="#fff"/><path d="M53 80 q7 5 14 0" fill="var(--bad)"/>',
-    blij:'<path d="M49 75 q11 11 22 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
-    nieuw:'<path d="M49 75 q11 11 22 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
-    twijfel:'<path d="M50 79 q5 -4 10 0 t10 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
-    mist:'<path d="M50 82 q10 -9 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    super:'<path d="M46 75 q14 20 28 0 z" fill="#120D4A" opacity=".35"/><path d="M46 73 q14 20 28 0 z" fill="url(#p3-mond)"/><path d="M53 81.5 q7 -4.5 14 0 q-7 6 -14 0z" fill="url(#p3-tong)"/><path d="M47 73.6 h26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    blij:relief('M49 75 q11 11 22 0', 4.2),
+    nieuw:relief('M49 75 q11 11 22 0', 4.2),
+    twijfel:relief('M50 79 q5 -4 10 0 t10 0', 4),
+    mist:relief('M50 82 q10 -9 20 0', 4)
   }[m];
-  // De animatie zit op de buitenste groep, de plek op de binnenste; anders overschrijft de animatie de plek.
-  const hand = (x, y, cls) => `<g class="${cls || ''}"><g transform="translate(${x} ${y})"><ellipse rx="10" ry="12" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/><path d="M-4 -10 v-6 M1 -11 v-7 M6 -9 v-5" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></g></g>`;
+  // Een bol handje dat een schaduw achter zich laat. De animatie zit op de buitenste groep, de plek op de binnenste;
+  // anders overschrijft de animatie de plek.
+  const handBol = '<ellipse rx="10.5" ry="12.5" fill="url(#p3-hand)"/>';
+  const vingers = '<path d="M-4 -10 v-6 M1 -11 v-7 M6 -9 v-5" stroke="#5E52E6" stroke-width="5.2" stroke-linecap="round"/><path d="M-4 -15.5 v-.5 M1 -17.5 v-.5 M6 -13.5 v-.5" stroke="#B3ACFF" stroke-width="3" stroke-linecap="round"/>';
+  const hand = (x, y, cls) => `<g class="${cls || ''}"><g transform="translate(${x} ${y})">${zacht(4, 7, 11, 11, .8)}${handBol}${vingers}${glimp(-3.5, -4, 3.8, 2.6, 0)}</g></g>`;
   const f = feestdag();
   const applaus = f === 'gebaren' && m !== 'mist';
   const hands = applaus ? APPLAUS_LIJNEN + hand(6, 30, 'pip-klap') + hand(114, 30, 'pip-klap pip-klap2')
     : m === 'super' ? hand(14, 34, 'pip-up') + hand(106, 34, 'pip-up pip-up2')
     : m === 'mist' ? hand(9, 88) + hand(111, 88)
-    : m === 'twijfel' ? hand(8, 74, 'pip-left') + '<g transform="translate(98 70) rotate(-20)"><ellipse rx="10" ry="12" fill="var(--accent)" stroke="var(--surface)" stroke-width="3"/></g>'
+    : m === 'twijfel' ? hand(8, 74, 'pip-left') + `<g transform="translate(98 70) rotate(-20)">${zacht(3, 6, 11, 11, .8)}${handBol}${glimp(-3.5, -4, 3.8, 2.6, 0)}</g>`
     : hand(8, 74, 'pip-left') + `<g class="pip-wave">${hand(106, 44)}</g>`;
   // Een doosje voor de back-up, in Pips rechterhand.
-  const doosje = doos ? '<g transform="translate(76 66)"><rect x="2" y="7" width="28" height="22" rx="3" fill="#D39A5C" stroke="var(--surface)" stroke-width="2"/><rect x="0" y="1" width="32" height="9" rx="2.5" fill="#B9773A" stroke="var(--surface)" stroke-width="2"/><path d="M16 13 v9 M12 18 l4 4 4 -4" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' : '';
+  const doosje = doos ? '<g transform="translate(76 66)">' + zacht(19, 30, 20, 5) + '<rect x="2" y="7" width="28" height="22" rx="3" fill="url(#p3-doos)"/><rect x="0" y="1" width="32" height="9" rx="2.5" fill="url(#p3-deksel)"/><path d="M2.5 2.5 h27" stroke="#F2C796" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><path d="M2 10 h28" stroke="#5E3612" stroke-width="1.5" opacity=".35"/>' + relief('M16 13 v9 M12 18 l4 4 4 -4', 2.5) + '</g>' : '';
   const hands2 = doos ? hand(8, 74, 'pip-left') + doosje + hand(108, 100) : hands;
-  const sparks = m === 'super' && !applaus ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="var(--warn)"/>' : '';
-  return `<svg class="pip pip-${m}" viewBox="0 0 120 120" role="img" aria-label="Pip kijkt ${({super:'heel blij',blij:'blij',nieuw:'vrolijk',twijfel:'een beetje bezorgd',mist:'verdrietig'})[m]}">
-    ${f === 'feest' || f === 'jarig' ? CONFETTI : ''}${f === 'gebaren' ? VLAGGEN : ''}${f === 'zomer' ? ZON : ''}${sparks}<g class="pip-body">${f === 'pasen' ? PASEN_OREN : ''}<ellipse cx="60" cy="66" rx="40" ry="38" fill="var(--accent)"/><ellipse cx="60" cy="102" rx="26" ry="4" fill="var(--line)" opacity=".7"/>
-    <circle cx="36" cy="74" r="6" fill="var(--hand)" opacity=".55"/><circle cx="84" cy="74" r="6" fill="var(--hand)" opacity=".55"/>${eyes}${mouth}${HOED[f] || ''}</g>${hands2}</svg>`;
+  const sparks = m === 'super' && !applaus ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="url(#p3-goud)"/>' : '';
+  const lijf = '<ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-lijf)"/><ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-rand)"/><ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-buik)"/>'
+    + glimp(44, 40, 16, 9, -28, .75) + '<ellipse cx="40" cy="37" rx="5" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-28 40 37)"/>'
+    + '<circle cx="34" cy="76" r="10" fill="url(#p3-wang)"/><circle cx="86" cy="76" r="10" fill="url(#p3-wang)"/>';
+  return `<svg class="pip pip-${m}" viewBox="0 0 120 120" role="img" aria-label="Pip kijkt ${({super:'heel blij',blij:'blij',nieuw:'vrolijk',twijfel:'een beetje bezorgd',mist:'verdrietig'})[m]}">${PIP_DEFS}
+    ${f === 'feest' || f === 'jarig' ? CONFETTI : ''}${f === 'gebaren' ? VLAGGEN : ''}${f === 'zomer' ? ZON : ''}${sparks}${zacht(60, 105, 34, 6)}<g class="pip-body">${f === 'pasen' ? PASEN_OREN : ''}${lijf}${eyes}${mouth}${HOED[f] || ''}</g>${hands2}</svg>`;
 }
 function dagPick(arr){ return arr[Math.floor(nu().getTime() / DAY) % arr.length]; }
 function pipInfo(){
