@@ -55,7 +55,7 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 | `nmg-oefenen-v1` | lijsten met woorden (de kern) |
 | `nmg-oefenen-groepen` | eigen groepen van lijsten |
 | `nmg-oefenen-dagen` | aantal geoefende kaarten per dag (voor de reeks), ouder dan 400 dagen wordt opgeruimd |
-| `nmg-oefenen-record` | `{best}`: langste reeks ooit, wordt nooit kleiner (medailles volgen hieruit) |
+| `nmg-oefenen-record` | `{best}`: langste reeks ooit, wordt nooit kleiner |
 | `nmg-oefenen-instellingen` | `SET`: opfristermijn, verjaardag, back-upherinnering |
 | `nmg-oefenen-advent` | geopende luikjes per jaar |
 | `nmg-oefenen-herstelpunten` | automatische kopieën (max. 10) |
@@ -85,8 +85,8 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 - **Tegels op het beginscherm** zijn klikbaar en tonen de woorden per status, met "Oefen deze N".
 - Tijdens de ronde wordt alles gehusseld. Een woord dat ze niet weet, komt 2-4 kaarten later terug.
 - **Reeks**: een dag telt mee na `DAG_MIN` (5) kaarten. Eén gemiste dag per `RUST_PER` (14) dagen is een **rustdag** en breekt de reeks niet (`reeksTot`); hij telt mee in het aantal en staat als maantje in het weekbalkje.
-- **Medailles** (`medailles()`, `inKast()`, `ingewisseld()`, `prijzenkast()`): 1, 2, 3 weken, daarna elke maand (30 dagen) plus 100 dagen, en elk jaar een trofee. Kleine medailles worden **ingewisseld**: bij 1 maand gaan de weekmedailles op in de maandmedaille, bij elk jaar gaan alle medailles van dat jaar op in de trofee (die krijgt het aantal jaren). Daarna weer maandmedailles ("+1 mnd"). De animatie van het inwisselen speelt maar één keer (`q.medGezien`). Behaald = tot en met `RECORD`, dus ze blijven als de reeks breekt.
-- **Na een onderbreking** (`volgendDoel()`): het grijze doel volgt de huidige reeks (een mijlpaal die ze opnieuw haalt, of het record verbreken als dat eerder komt). Pip viert dat op het eindscherm (`q.weer`, `q.recordWeer`, via `bestVoor` uit `streak()`) en moedigt op het beginscherm aan om een nieuwe reeks te beginnen. Opnieuw gehaalde mijlpalen geven geen extra medaille. Een nieuwe medaille wordt vastgesteld op het moment dat vandaag gaat meetellen (`answer`, `q.medaille`); Pip viert hem op het eindscherm en vraagt dan niet om een back-up.
+- **Mijlpalen** (`MIJLPALEN`: 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365 dagen): Pip viert ze op het eindscherm. Medailles en een prijzenkast zijn geprobeerd en bewust weer weggehaald (te veel); niet opnieuw voorstellen zonder dat Barry erom vraagt.
+- **Na een onderbreking**: Pip moedigt op het beginscherm aan om een nieuwe reeks te beginnen (het record blijft staan), en viert op het eindscherm als ze een oud record verbreekt (`q.recordWeer`, via `bestVoor` uit `streak()`). Een nieuw record gaat voor de back-upvraag.
 
 ## Pip
 
