@@ -334,7 +334,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-13';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-15';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -997,9 +997,9 @@ function pipRonde(info){
   let items = [];
   for(const l of info.act) for(const w of l.words) if(!vast.has(l.id + '|' + w.id)) items.push({l:l.id, w:w.id, r:rank[status(w)]});
   const todo = items.filter(x => x.r < 4);
-  if(!todo.length && !vrij.length) return shuffle(items).slice(0, 10).map(({l, w}) => ({l, w}));
+  if(!todo.length && !vrij.length) return uniek(shuffle(items).map(({l, w}) => ({l, w}))).slice(0, 10);
   shuffle(todo).sort((a, b) => a.r - b.r);
-  return [...vrij, ...todo].slice(0, PIP_RONDE).map(({l, w}) => ({l, w}));
+  return uniek([...vrij, ...todo].map(({l, w}) => ({l, w}))).slice(0, PIP_RONDE);
 }
 function adventLijst(jaar){
   const a = adventJaar(jaar);
@@ -1284,7 +1284,7 @@ function pool(){
   }
   // Laatst toegevoegd: nieuwste eerst, dan pas het aantal eraf halen.
   if(S.setup.filter === 'recent') out.sort((a, b) => b.t - a.t);
-  return out.map(({l, w}) => ({l, w}));
+  return uniek(out.map(({l, w}) => ({l, w})));
 }
 // Wanneer is een woord toegevoegd? Nieuwe woorden hebben t; bij oudere staat het tijdstip in het begin van de id.
 function toegevoegd(w){
@@ -1354,6 +1354,15 @@ function viewStatus(){
   }
   return h;
 }
+// Hetzelfde woord kan in meer lijsten staan (soms met een hoofdletter of spatie verschil).
+// In een ronde komt het maar één keer; het eerste exemplaar in de rij blijft.
+const woordSleutel = w => String(w.w || '').trim().replace(/\s+/g, ' ').toLowerCase();
+function uniek(items){
+  const gezienW = new Set();
+  return items.filter(it => { const w = findWord(it); if(!w) return false; const k = woordSleutel(w); if(gezienW.has(k)) return false; gezienW.add(k); return true; });
+}
+// Alle exemplaren van dit woord, in alle lijsten.
+const zelfdeWoorden = w => { const k = woordSleutel(w); return [...S.lists.values()].flatMap(l => l.words.filter(x => woordSleutel(x) === k)); };
 function findWord(it){ const l = S.lists.get(it.l); return l ? l.words.find(w => w.id === it.w) : null; }
 function viewQuiz(){
   const q = S.quiz;
@@ -1423,6 +1432,7 @@ function viewDone(){
 /* ---------- acties ---------- */
 function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function startQuiz(items){
+  items = uniek(items);
   S.quiz = {queue:shuffle(items.slice()), total:items.length, done:0, firstTry:0, missed:new Map(), revealed:false};
   S.view = 'quiz'; window.scrollTo(0,0); render();
 }
@@ -1432,8 +1442,9 @@ function answer(known){
   const it = q.queue.shift(); const w = findWord(it);
   q.stap = (q.stap || 0) + 1;
   if(!w){ render(); return; }
-  if(known){ w.goed++; w.reeks++; } else { w.fout++; w.reeks = 0; }
-  w.laatst = nu().toISOString();
+  // Het antwoord telt voor het woord in alle lijsten waarin het staat, zodat die niet uit elkaar lopen.
+  const tijd = nu().toISOString();
+  for(const x of zelfdeWoorden(w)){ if(known){ x.goed++; x.reeks++; } else { x.fout++; x.reeks = 0; } x.laatst = tijd; }
   save();
   // Dagen op rij: na DAG_MIN kaarten telt vandaag mee.
   const vk = dkey(nu().getTime()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
@@ -1562,7 +1573,7 @@ $app.addEventListener('click', e => {
     case 'sel-grp': { const ls = inBak(id), alle = ls.every(x => S.setup.sel.has(x.id)); for(const x of ls) alle ? S.setup.sel.delete(x.id) : S.setup.sel.add(x.id); break; }
     case 'status': S.view = 'status'; S.statusKey = v; S.msg = null; window.scrollTo(0,0); break;
     case 'status-start': {
-      const items = shuffle(statusWoorden(S.statusKey).flatMap(({l, ws}) => ws.map(w => ({l:l.id, w:w.id}))));
+      const items = uniek(shuffle(statusWoorden(S.statusKey).flatMap(({l, ws}) => ws.map(w => ({l:l.id, w:w.id})))));
       if(items.length){ startQuiz(v === '20' ? items.slice(0, 20) : items); return; } break;
     }
     case 'pip-nieuw': { const items = pipInfo().nieuw; if(items.length){ S.msg = null; startQuiz(items); return; } break; }
