@@ -190,6 +190,8 @@ a.alt{color:var(--accent); font-weight:700}
 .card-btn.groen{border-color:var(--good)}
 .card-btn.paused{opacity:.6; border-style:dashed}
 .card-btn .tag{flex:none}
+.kaart-kop{display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0}   /* label altijd onder de naam, op elke kaart gelijk */
+.kaart-kop h3{align-self:stretch}
 
 /* Melding en koppelbalk */
 .toast{position:fixed; z-index:30; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top, 0px) + 12px); max-width:min(92vw, 560px);
@@ -1085,7 +1087,7 @@ function listCard(l){
   else if(lc.gekend === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
   else if(lc.lastig) tag = `<span class="tag t-lastig">${lc.lastig} lastig</span>`;
   const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && lc.gekend === l.words.length ? ' groen' : ''));
-  return `<button class="card-btn${state}" data-a="open" data-drag="list" data-id="${esc(l.id)}"><div class="row between" style="align-items:flex-start;row-gap:6px"><h3>${esc(l.name)}</h3>${tag}</div>
+  return `<button class="card-btn${state}" data-a="open" data-drag="list" data-id="${esc(l.id)}"><div class="kaart-kop"><h3>${esc(l.name)}</h3>${tag}</div>
     ${bar(lc, l.words.length)}
     <span class="muted small">${plural(l.words.length,'woord','woorden')}${l.words.length ? ' · ' + dagenTekst(d) : ''}</span></button>`;
 }
