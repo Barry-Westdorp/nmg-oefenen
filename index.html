@@ -1294,6 +1294,12 @@ function toegevoegd(w){
   const t = parseInt(String(w.id).slice(0, -6), 36);
   return (t > 1577836800000 && t < Date.now() + DAY) ? t : 0;  // tussen 2020 en nu, anders onbekend
 }
+// Wie het langst wacht, is eerst aan de beurt: nooit geoefend, dan de oudste oefendag. Binnen een dag willekeurig.
+// Zo komt een woord van vandaag pas terug als de rest ook geweest is.
+function langstGewacht(items){
+  const dag = it => { const w = findWord(it); return w && w.laatst ? dkey(new Date(w.laatst).getTime()) : ''; };
+  return shuffle(items.slice()).map(it => ({it, d:dag(it)})).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).map(x => x.it);
+}
 // Hoeveel kaarten deze ronde krijgt.
 function rondeAantal(p){ return S.setup.max ? Math.min(S.setup.max, p.length) : p.length; }
 function tellerTekst(n){ return S.setup.sel.size ? (n ? plural(n,'woord','woorden') + ' in deze ronde' : 'Geen woorden die hierbij passen') : 'Kies minstens één lijst'; }
@@ -1651,7 +1657,7 @@ $app.addEventListener('click', e => {
     case 'sfilter': if((v === 'recent') !== (S.setup.filter === 'recent')) S.setup.max = 0; S.setup.filter = v; break;
     case 'smax': S.setup.max = +v; break;
     case 'start': {
-      const p = S.setup.filter === 'recent' ? pool() : shuffle(pool());  // startQuiz husselt daarna toch
+      const p = S.setup.filter === 'recent' ? pool() : langstGewacht(pool());  // startQuiz husselt daarna toch
       startQuiz(S.setup.max ? p.slice(0, S.setup.max) : p); return;
     }
     case 'reveal': if(S.quiz) S.quiz.revealed = true; break;

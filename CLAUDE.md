@@ -81,7 +81,7 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 ## Oefenen
 
 - **Pips ronde** (`pipRonde`): maximaal 20 woorden uit de actieve lijsten, op volgorde van belang: opfrissen, lastig, bijna, nieuw. "Ken ik" doet niet mee. Kent ze alles, dan 10 willekeurige als herhaling.
-- **Zelf kiezen** (`viewSetup` + `pool()`): lijsten (ook per groep), filter (alles, nog niet gekend, lastig, nieuw, laatst toegevoegd) en een aantal, met een eigen invulvak. Het eigen aantal werkt de teller bij zonder `render()`, anders sluit het toetsenbord en mist de tik op Start.
+- **Zelf kiezen** (`viewSetup` + `pool()`): lijsten (ook per groep), filter (alles, nog niet gekend, lastig, nieuw, laatst toegevoegd) en een aantal, met een eigen invulvak. Het eigen aantal werkt de teller bij zonder `render()`, anders sluit het toetsenbord en mist de tik op Start. Bij een aantal kiest Start eerst de woorden die het langst wachten (`langstGewacht`: nooit geoefend, dan oudste oefendag, binnen een dag willekeurig), zodat een woord niet in elke ronde van dezelfde dag terugkomt. "Laatst toegevoegd" houdt zijn eigen volgorde.
 - **Tegels op het beginscherm** zijn klikbaar en tonen de woorden per status, met "Oefen deze N".
 - **Zelfde woord in meer lijsten** (`woordSleutel`: zonder hoofdletters en dubbele spaties): komt maar één keer per ronde (`uniek()`, in `pool`, `pipRonde`, tegels en `startQuiz`), en een antwoord telt voor alle exemplaren (`zelfdeWoorden()` in `answer`). Bij toevoegen meldt `addWords` (via `elders`) dat het woord ook in een andere lijst staat; het wordt wel toegevoegd.
 - Tijdens de ronde wordt alles gehusseld. Een woord dat ze niet weet, komt 2-4 kaarten later terug.
