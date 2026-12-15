@@ -1507,16 +1507,21 @@ function naarKeuze(l, selId){
   const ls = sortedLists().filter(x => x.id !== l.id);
   return `<select class="kies" id="${selId}" aria-label="Naar welke lijst?"><option value="">Kies een lijst…</option>${ls.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${groepVan(x) ? ' (' + esc(GROEPEN.find(g => g.id === groepVan(x)).name) + ')' : ''}</option>`).join('')}</select>`;
 }
+// "Les 1", of "Les 1 en Les 2", of "Les 1, Les 2 en Les 3".
+const lijstNamen = ns => { const q = ns.map(n => '"' + n + '"'); return q.length > 1 ? q.slice(0, -1).join(', ') + ' en ' + q[q.length - 1] : q[0]; };
 function addWords(l, items){
-  const have = new Set(l.words.map(w => w.w.trim().toLowerCase()));
+  const have = new Set(l.words.map(woordSleutel));
   let added = 0, skipped = 0;
+  const elders = [];   // toegevoegde woorden die ook in een andere lijst staan: [{w, lijsten:[namen]}]
   for(const {w, g} of items){
-    const k = w.trim().toLowerCase(); if(!k) continue;
+    const k = woordSleutel({w}); if(!k) continue;
     if(have.has(k)){ skipped++; continue; }
+    const ook = sortedLists().filter(x => x !== l && x.words.some(y => woordSleutel(y) === k)).map(x => x.name);
+    if(ook.length) elders.push({w:w.trim(), lijsten:ook});
     have.add(k); l.words.push(normWord({w:w.trim(), g:g.trim(), t:nu().getTime()})); added++;
   }
   if(added) save();
-  return {added, skipped};
+  return {added, skipped, elders};
 }
 
 $app.addEventListener('click', e => {
@@ -1700,7 +1705,9 @@ $app.addEventListener('submit', e => {
     const w = document.getElementById('nw-woord').value, g = document.getElementById('nw-gebaar').value;
     if(!w.trim()){ document.getElementById('nw-woord').focus(); return; }
     const r = addWords(l, [{w, g}]);
-    S.msg = r.added ? null : {t:'"' + w.trim() + '" staat al in deze lijst.', err:true};
+    S.msg = !r.added ? {t:'"' + w.trim() + '" staat al in deze lijst.', err:true}
+      : r.elders.length ? {t:'"' + w.trim() + '" is toegevoegd. Het staat ook in ' + lijstNamen(r.elders[0].lijsten) + '. Bij het oefenen komt het maar één keer voorbij, en wat je weet telt in alle lijsten.'}
+      : null;
     render({reset:r.added ? ['nw-woord','nw-gebaar'] : [], focus:'nw-woord'}); return;
   }
   if(f.id === 'f-bulk'){
@@ -1708,7 +1715,9 @@ $app.addEventListener('submit', e => {
     const items = lines.map(s => { const i = s.indexOf('='); return i >= 0 ? {w:s.slice(0,i), g:s.slice(i+1)} : {w:s, g:''}; }).filter(x => x.w.trim());
     if(!items.length){ document.getElementById('bk-text').focus(); return; }
     const r = addWords(l, items);
-    S.msg = {t: plural(r.added,'woord','woorden') + ' toegevoegd' + (r.skipped ? ', ' + r.skipped + ' stond' + (r.skipped===1?'':'en') + ' er al in' : '') + '.'};
+    const ook = r.elders.length ? ' ' + (r.elders.length === 1 ? '"' + r.elders[0].w + '" staat ook in ' + lijstNamen(r.elders[0].lijsten) + '.'
+      : r.elders.length + ' daarvan staan ook in een andere lijst: ' + r.elders.slice(0, 5).map(x => x.w + ' (' + x.lijsten.join(', ') + ')').join(', ') + (r.elders.length > 5 ? ' en nog ' + (r.elders.length - 5) : '') + '.') + (r.elders.length === 1 ? ' Bij het oefenen komt het maar één keer voorbij.' : ' Bij het oefenen komen die maar één keer voorbij.') : '';
+    S.msg = {t: plural(r.added,'woord','woorden') + ' toegevoegd' + (r.skipped ? ', ' + r.skipped + ' stond' + (r.skipped===1?'':'en') + ' er al in' : '') + '.' + ook};
     S.bulk = false; render({reset:['bk-text']}); return;
   }
   if(f.id === 'f-link'){
