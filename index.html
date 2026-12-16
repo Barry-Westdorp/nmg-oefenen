@@ -336,7 +336,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-15';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-16';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -1407,7 +1407,8 @@ function viewDone(){
   else { pt = 'Knap dat je doorzet! Met elke ronde wordt het makkelijker.'; }
   if(q.streakNu){
     if(q.recordWeer){ pm = 'super'; pt = 'Nieuw record: ' + q.recordWeer + ' dagen op rij! Je hebt je oude record verbroken. Wat knap!'; }
-    else if(MIJLPALEN.includes(q.streakNu)){ pm = 'super'; pt = q.streakNu + ' dagen op rij! Dat is een mijlpaal. Ik ben zo trots op je!'; }
+    else if(q.mijlpaal === q.streakNu){ pm = 'super'; pt = q.streakNu + ' dagen op rij! Dat is een mijlpaal. Ik ben zo trots op je!'; }
+    else if(q.mijlpaal){ pm = 'super'; pt = q.streakNu + ' dagen op rij! Je bent de ' + q.mijlpaal + ' dagen voorbij, dat is een mijlpaal. Ik ben zo trots op je!'; }
     else if(q.streakNu > 1){ pt = 'Vandaag telt mee: ' + q.streakNu + ' dagen op rij! ' + pt; }
     else { pt = 'Je reeks is begonnen! Kom morgen weer, dan wordt het 2 dagen op rij.'; }
   }
@@ -1458,6 +1459,9 @@ function answer(known){
   const vk = dkey(nu().getTime()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
   if(DAGEN[vk] === DAG_MIN){
     const voor = RECORD, st = streak(); q.streakNu = st.n;
+    // Na een rustdag gaat de teller in één keer 2 omhoog; dan mag Pip een mijlpaal daartussen niet missen.
+    const sprong = st.rustGisteren ? 2 : 1;
+    q.mijlpaal = MIJLPALEN.filter(m => m > st.n - sprong && m <= st.n).pop() || 0;
     if(st.n > RECORD){ RECORD = st.n; saveRecord(); }
     // Na een onderbreking: Pip viert het als ze een oud record verbreekt.
     if(st.n > voor && voor >= 7 && st.bestVoor === voor) q.recordWeer = st.n;

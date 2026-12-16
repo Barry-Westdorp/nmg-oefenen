@@ -86,7 +86,7 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 - **Zelfde woord in meer lijsten** (`woordSleutel`: zonder hoofdletters en dubbele spaties): komt maar één keer per ronde (`uniek()`, in `pool`, `pipRonde`, tegels en `startQuiz`), en een antwoord telt voor alle exemplaren (`zelfdeWoorden()` in `answer`). Bij toevoegen meldt `addWords` (via `elders`) dat het woord ook in een andere lijst staat; het wordt wel toegevoegd.
 - Tijdens de ronde wordt alles gehusseld. Een woord dat ze niet weet, komt 2-4 kaarten later terug.
 - **Reeks**: een dag telt mee na `DAG_MIN` (5) kaarten. Eén gemiste dag per `RUST_PER` (14) dagen is een **rustdag** en breekt de reeks niet (`reeksTot`); hij telt mee in het aantal en staat als maantje in het weekbalkje.
-- **Mijlpalen** (`MIJLPALEN`: 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365 dagen): Pip viert ze op het eindscherm. Medailles en een prijzenkast zijn geprobeerd en bewust weer weggehaald (te veel); niet opnieuw voorstellen zonder dat Barry erom vraagt.
+- **Mijlpalen** (`MIJLPALEN`: 3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365 dagen): Pip viert ze op het eindscherm. Na een rustdag springt de teller 2 omhoog; `q.mijlpaal` vangt een mijlpaal die daarbij wordt overgeslagen ("Je bent de 14 dagen voorbij"). Medailles en een prijzenkast zijn geprobeerd en bewust weer weggehaald (te veel); niet opnieuw voorstellen zonder dat Barry erom vraagt.
 - **Na een onderbreking**: Pip moedigt op het beginscherm aan om een nieuwe reeks te beginnen (het record blijft staan), en viert op het eindscherm als ze een oud record verbreekt (`q.recordWeer`, via `bestVoor` uit `streak()`). Een nieuw record gaat voor de back-upvraag.
 
 ## Pip
