@@ -95,7 +95,7 @@ Het figuurtje (SVG) op het beginscherm en het eindscherm. Stemmingen: super, bli
 - **3D-look** zonder bibliotheek of filters: alleen verlopen (`PIP_DEFS`, ids `p3-*`, in elke Pip-tekening opgenomen) en helpers `zacht()` (zachte schaduw), `glimp()` (glans), `relief()` (lijn met schaduwrand), `bolOog()`. Licht komt van linksboven. Nieuwe versieringen ook zo tekenen, met een schaduw op het hoofd (`HOED_SCHADUW`).
 - **Versieringen door het jaar** (`feestdag()`, voorrang in deze volgorde): verjaardag (eigen datum) > Pasen > Koningsdag (1 dag, 26 april als 27 april op zondag valt) > Dag van de Gebarentalen (23 sept: vlaggenlijn en dovenapplaus) > zomer (juli/aug, zonnebril op het hoofd, bewust) > pietenmuts (15 nov-5 dec) > kerstmuts (6-26 dec) > feesthoedje (27 dec-1 jan).
 - **Adventskalender** in december, met een eigen lijst "Winter en feestdagen".
-- **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop.
+- **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop. Zegt Pip dat er nieuwe woorden klaarstaan (`info.cadeau`), dan houdt Pip een groen cadeautje met gouden strik vast (`pipSvg(m, 'cadeau')`; `doos === true` is het back-updoosje).
 - **Back-upherinnering** (`backupVraag()`), alleen op het eindscherm na een ronde, en alleen als er sinds de vorige back-up iets is veranderd. Pip vraagt het als:
   - er nog nooit een back-up is gemaakt en er minstens 20 woorden zijn;
   - de laatste back-up `SET.backup` dagen oud is;

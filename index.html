@@ -336,7 +336,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-16';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-18';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -859,6 +859,9 @@ const PIP_DEFS = '<defs>' + [
   lg('p3-bont', [[0,'#fff'],[1,'#CFCAE6']], 0, 1),
   lg('p3-doos', [[0,'#ECC08C'],[.5,'#D39A5C'],[1,'#94602B']]),
   lg('p3-deksel', [[0,'#DDA068'],[.5,'#B9773A'],[1,'#7D4A1C']]),
+  lg('p3-cadeau', [[0,'#7FE0C4'],[.5,'#2FB38E'],[1,'#17735A']]),
+  lg('p3-cadeau-deksel', [[0,'#2FB38E'],[.6,'#23936F'],[1,'#17735A']]),
+  lg('p3-lint', [[0,'#FFF1B0'],[.5,'#F2C230'],[1,'#B9851A']]),
   lg('p3-bril', [[0,'#5A5585'],[1,'#0E0C24']], 0, 1),
   lg('p3-oor', [[0,'#FFC79E'],[1,'#F2843F']])
 ].join('') + '</defs>';
@@ -938,8 +941,16 @@ function pipSvg(m, doos){
     : m === 'twijfel' ? hand(8, 74, 'pip-left') + `<g transform="translate(98 70) rotate(-20)">${zacht(3, 6, 11, 11, .8)}${handBol}${glimp(-3.5, -4, 3.8, 2.6, 0)}</g>`
     : hand(8, 74, 'pip-left') + `<g class="pip-wave">${hand(106, 44)}</g>`;
   // Een doosje voor de back-up, in Pips rechterhand.
-  const doosje = doos ? '<g transform="translate(76 66)">' + zacht(19, 30, 20, 5) + '<rect x="2" y="7" width="28" height="22" rx="3" fill="url(#p3-doos)"/><rect x="0" y="1" width="32" height="9" rx="2.5" fill="url(#p3-deksel)"/><path d="M2.5 2.5 h27" stroke="#F2C796" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><path d="M2 10 h28" stroke="#5E3612" stroke-width="1.5" opacity=".35"/>' + relief('M16 13 v9 M12 18 l4 4 4 -4', 2.5) + '</g>' : '';
-  const hands2 = doos ? hand(8, 74, 'pip-left') + doosje + hand(108, 100) : hands;
+  const doosje = doos === true ? '<g transform="translate(76 66)">' + zacht(19, 30, 20, 5) + '<rect x="2" y="7" width="28" height="22" rx="3" fill="url(#p3-doos)"/><rect x="0" y="1" width="32" height="9" rx="2.5" fill="url(#p3-deksel)"/><path d="M2.5 2.5 h27" stroke="#F2C796" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><path d="M2 10 h28" stroke="#5E3612" stroke-width="1.5" opacity=".35"/>' + relief('M16 13 v9 M12 18 l4 4 4 -4', 2.5) + '</g>' : '';
+  // Een groen cadeautje met gouden strik, als er nieuwe woorden klaarstaan.
+  const cadeau = doos === 'cadeau' && !applaus ? '<g transform="translate(74 60)">' + zacht(19, 34, 20, 5)
+    + '<rect x="3" y="12" width="30" height="22" rx="3" fill="url(#p3-cadeau)"/><rect x="15" y="12" width="6" height="22" fill="url(#p3-lint)"/>'
+    + '<rect x="1" y="6" width="34" height="9" rx="2.5" fill="url(#p3-cadeau-deksel)"/><rect x="15" y="6" width="6" height="9" fill="url(#p3-lint)"/>'
+    + '<path d="M3 15 h30" stroke="#000" stroke-width="1.5" opacity=".18"/>'
+    + '<path d="M18 6 C9 -5 2 2 9 6 Z" fill="url(#p3-lint)"/><path d="M18 6 C27 -5 34 2 27 6 Z" fill="url(#p3-lint)"/>'
+    + '<path d="M18 6 C11 -2 7 2 10 5" stroke="#8A5E10" stroke-width="1" fill="none" opacity=".45"/><circle cx="18" cy="6" r="3.4" fill="url(#p3-goud)"/>'
+    + glimp(9, 18, 4.5, 2.6, -20, .55) + '</g>' : '';
+  const hands2 = cadeau ? hand(8, 74, 'pip-left') + cadeau + hand(108, 102) : doos === true ? hand(8, 74, 'pip-left') + doosje + hand(108, 100) : hands;
   const sparks = m === 'super' && !applaus ? '<path d="M60 4 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M100 8 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z M18 10 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2z" fill="url(#p3-goud)"/>' : '';
   const lijf = '<ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-lijf)"/><ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-rand)"/><ellipse cx="60" cy="66" rx="40" ry="38" fill="url(#p3-buik)"/>'
     + glimp(44, 40, 16, 9, -28, .75) + '<ellipse cx="40" cy="37" rx="5" ry="2.6" fill="#fff" opacity=".9" transform="rotate(-28 40 37)"/>'
@@ -985,9 +996,12 @@ function pipInfo(){
   else if(n && st.rustGisteren && !st.vandaag) t = 'Gisteren was een rustdag. Je reeks van ' + st.n + ' dagen staat nog! Oefen vandaag ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan gaat hij door.';
   else if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
-  if(nieuw.length && (m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag))
+  let cadeau = false;
+  if(nieuw.length && (m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag)){
     t = (nieuw.length === 1 ? 'Er staat 1 nieuw woord' : 'Er staan ' + nieuw.length + ' nieuwe woorden') + ' klaar. Zullen we die eerst doen?';
-  return {m, t, c, n, todo, act, nieuw};
+    cadeau = true;  // Pip houdt dan een cadeautje vast
+  }
+  return {m, t, c, n, todo, act, nieuw, cadeau};
 }
 // Een ronde voor Pip: eerst wat opgefrist moet worden en wat lastig is, maximaal 20 woorden.
 // Net toegevoegde woorden krijgen maximaal PIP_NIEUW vaste plekken, zodat ze dezelfde dag al voorbijkomen.
@@ -1059,7 +1073,7 @@ function adventHtml(){
 }
 function pipCard(info){
   const k = info.n ? (info.todo ? Math.min(20, info.todo) : Math.min(10, info.n)) : 0;
-  return `<section class="pip-card"><div class="pip-fig">${pipSvg(info.m)}</div>
+  return `<section class="pip-card"><div class="pip-fig">${pipSvg(info.m, info.cadeau ? 'cadeau' : false)}</div>
     <div class="pip-talk"><p class="bubble">${esc(info.t)}</p>${streakHtml()}
     ${k ? `<div class="row"><button class="btn primary" data-a="pip-start">${info.todo ? 'Oefen ' + k + ' ' + (k === 1 ? 'woord' : 'woorden') : 'Herhaal ' + k + ' woorden'}</button>${info.nieuw.length ? `<button class="btn" data-a="pip-nieuw">${info.nieuw.length === 1 ? 'Oefen het nieuwe woord' : 'Oefen de ' + info.nieuw.length + ' nieuwe'}</button>` : ''}<button class="btn ghost" data-a="setup">Zelf kiezen</button></div>` : '<div class="row"><button class="btn" data-a="setup">Oefenen</button></div>'}</div></section>`;
 }
