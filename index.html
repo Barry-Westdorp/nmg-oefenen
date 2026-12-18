@@ -1017,6 +1017,10 @@ function pipInfo(){
   else if(n && st.rustGisteren && !st.vandaag) t = 'Gisteren was een rustdag. Je reeks van ' + st.n + ' dagen staat nog! Oefen vandaag ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan gaat hij door.';
   else if(n && st.n >= 2 && !st.vandaag && m !== 'mist') t = 'Je zit op ' + st.n + ' dagen op rij! Oefen vandaag nog ' + st.nog + ' ' + (st.nog === 1 ? 'kaart' : 'kaarten') + ', dan houd je je reeks.';
   else if(n && st.vandaag && st.n >= 3 && m !== 'mist' && m !== 'twijfel') t = dagPick([st.n + ' dagen op rij, wat goed van je!', 'Vandaag telt al mee. ' + st.n + ' dagen op rij!', t]);
+  // Veel geoefend vandaag: om het uur wisselt Pip af met zijn gewone tekst.
+  const kaartenVandaag = DAGEN[dkey(nd.getTime())] || 0;
+  if(kaartenVandaag >= 100 && st.vandaag && (m === 'blij' || m === 'super') && Math.floor(nd.getTime() / 3600000) % 2 === 0)
+    t = 'Al ' + kaartenVandaag + ' kaarten vandaag, wat ben jij lekker bezig!';
   // Pip pakt de nieuwe woorden (afgelopen week) samen met haar uit: dicht cadeautje, open doosje, strik op het hoofd.
   let doos = false;
   if((m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag)){
@@ -1458,6 +1462,11 @@ function viewDone(){
     else if(q.streakNu > 1){ pt = 'Vandaag telt mee: ' + q.streakNu + ' dagen op rij! ' + pt; }
     else { pt = 'Je reeks is begonnen! Kom morgen weer, dan wordt het 2 dagen op rij.'; }
   }
+  // Een rond aantal kaarten vandaag; een nieuw record of een mijlpaal gaat voor.
+  if(q.kaarten && !q.recordWeer && !q.mijlpaal){
+    const k = q.kaarten; pm = 'super';
+    pt = k === 100 ? 'Al 100 kaarten vandaag! Wat ben jij lekker bezig.' : k === 200 ? '200 kaarten vandaag, knap hoor! Herhalen maakt je sterk.' : 'Wauw, al ' + k + ' kaarten vandaag! Ik ben trots op je.';
+  }
   // Eén keer per ronde bepalen of Pip om een back-up vraagt (niet als vandaag nog niet meetelt voor de reeks).
   if(q.bk === undefined){
     q.bk = (q.done && streak().vandaag && !q.recordWeer) ? backupVraag() : null;   // een nieuw record gaat voor
@@ -1505,6 +1514,8 @@ function answer(known){
   if(nogVoor && !nogUitpakken()){ UITGEPAKT = dkey(nu().getTime()); saveUitgepakt(); }
   // Dagen op rij: na DAG_MIN kaarten telt vandaag mee.
   const vk = dkey(nu().getTime()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
+  // Elke 100 kaarten op een dag viert Pip op het eindscherm (elke grens één keer, want de telling gaat per kaart).
+  if(DAGEN[vk] % 100 === 0) q.kaarten = DAGEN[vk];
   if(DAGEN[vk] === DAG_MIN){
     const voor = RECORD, st = streak(); q.streakNu = st.n;
     // Na een rustdag gaat de teller in één keer 2 omhoog; dan mag Pip een mijlpaal daartussen niet missen.
