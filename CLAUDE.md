@@ -61,6 +61,7 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 | `nmg-oefenen-herstelpunten` | automatische kopieën (max. 10) |
 | `nmg-oefenen-laatste-backup` | tijdstip laatste back-upbestand |
 | `nmg-oefenen-backup-pip` | wanneer Pip om een back-up vroeg, "Later", aantal tips |
+| `nmg-oefenen-uitgepakt` | dag waarop ze haar laatste nieuwe woord kende (strik op Pips hoofd), niet in de back-up |
 | `nmg-oefenen-koppel` | woord waarvoor een gebaarlink wordt gezocht (30 min geldig) |
 
 Gegevens horen bij het webadres. **Een nieuw adres (bijv. verhuizen naar Cloudflare) betekent een lege app**: gebruikers moeten dan een back-up maken en terugzetten. Zie "Hosting" hieronder.
@@ -95,7 +96,7 @@ Het figuurtje (SVG) op het beginscherm en het eindscherm. Stemmingen: super, bli
 - **3D-look** zonder bibliotheek of filters: alleen verlopen (`PIP_DEFS`, ids `p3-*`, in elke Pip-tekening opgenomen) en helpers `zacht()` (zachte schaduw), `glimp()` (glans), `relief()` (lijn met schaduwrand), `bolOog()`. Licht komt van linksboven. Nieuwe versieringen ook zo tekenen, met een schaduw op het hoofd (`HOED_SCHADUW`).
 - **Versieringen door het jaar** (`feestdag()`, voorrang in deze volgorde): verjaardag (eigen datum) > Pasen > Koningsdag (1 dag, 26 april als 27 april op zondag valt) > Dag van de Gebarentalen (23 sept: vlaggenlijn en dovenapplaus) > zomer (juli/aug, zonnebril op het hoofd, bewust) > pietenmuts (15 nov-5 dec) > kerstmuts (6-26 dec) > feesthoedje (27 dec-1 jan).
 - **Adventskalender** in december, met een eigen lijst "Winter en feestdagen".
-- **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop. Pip pakt ze samen met haar uit (`info.doos`, doorgegeven als `pipSvg(m, doos)`): `'cadeau'` dicht groen cadeautje (nog nooit geoefende nieuwe woorden), `'open'` open doosje (nieuwe woorden nog niet allemaal "Ken ik", met "Nog N te gaan"), `'strik'` gouden strik op het hoofd (vandaag het laatste nieuwe woord gekend; niet als Pip al een muts of hoedje draagt). `doos === true` is het back-updoosje. Andere stemmingen (mist, twijfel) en feestdagteksten gaan voor.
+- **Nieuwe woorden**: woorden die de afgelopen 7 dagen zijn toegevoegd, krijgen een eigen knop. Pip pakt ze samen met haar uit (`info.doos`, doorgegeven als `pipSvg(m, doos)`): `'cadeau'` dicht groen cadeautje (nog nooit geoefende nieuwe woorden), `'open'` open doosje (nieuwe woorden nog niet allemaal "Ken ik", met "Nog N te gaan"), `'strik'` gouden strik op het hoofd, alleen op de uitpakdag: `answer()` zet `UITGEPAKT` op vandaag als het laatste nieuwe woord net gekend werd (`nogUitpakken()`); niet als Pip al een muts of hoedje draagt. `doos === true` is het back-updoosje. Andere stemmingen (mist, twijfel) en feestdagteksten gaan voor.
 - **Back-upherinnering** (`backupVraag()`), alleen op het eindscherm na een ronde, en alleen als er sinds de vorige back-up iets is veranderd. Pip vraagt het als:
   - er nog nooit een back-up is gemaakt en er minstens 20 woorden zijn;
   - de laatste back-up `SET.backup` dagen oud is;

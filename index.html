@@ -381,6 +381,8 @@ const MIJLPALEN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365];
 const RUST_PER = 14;      // één gemiste dag per 14 dagen is een rustdag: die breekt de reeks niet
 const LS_RECORD = 'nmg-oefenen-record';   // {best}: langste reeks ooit. Apart bewaard, want oude dagen worden na 400 dagen opgeruimd
 let RECORD = 0;
+const LS_UITGEPAKT = 'nmg-oefenen-uitgepakt';  // dag waarop ze haar laatste nieuwe woord kende: alleen dan draagt Pip de strik
+let UITGEPAKT = '';
 const HAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-ink)" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg>';
 
 const S = {
@@ -468,6 +470,10 @@ function streak(){
   }
   return {n, vandaag, best:Math.max(best, n), bestVoor, rust, rustGisteren:rust.includes(dkey(gisteren)), nog:Math.max(0, DAG_MIN - (DAGEN[vandaagK] || 0))};
 }
+function saveUitgepakt(){ try{ const j = JSON.stringify(UITGEPAKT); localStorage.setItem(LS_UITGEPAKT, j); gezien[LS_UITGEPAKT] = j; }catch(e){} }
+// Woorden die de afgelopen week zijn toegevoegd (in lijsten die meedoen), en hoeveel daarvan nog niet op "Ken ik" staan.
+const recenteWoorden = () => activeLists().flatMap(l => l.words).filter(w => w.t && nu().getTime() - w.t < 7 * DAY);
+const nogUitpakken = () => recenteWoorden().filter(w => status(w) !== 'gekend').length;
 function saveRecord(){ try{ const j = JSON.stringify({best:RECORD}); localStorage.setItem(LS_RECORD, j); gezien[LS_RECORD] = j; }catch(e){} }
 // Het record wordt nooit kleiner. Bijwerken als de bewaarde dagen een langere reeks laten zien.
 function bijRecord(){ const b = streak().best; if(b > RECORD){ RECORD = b; saveRecord(); } return RECORD; }
@@ -551,6 +557,7 @@ const LEZERS = {
   },
   [LS_ADVENT]: raw => { const av = JSON.parse(raw || '{}'); if(av && typeof av === 'object') ADV = av; },
   [LS_RECORD]: raw => { const b = +(JSON.parse(raw || '{}') || {}).best || 0; if(b > RECORD) RECORD = b; else if(RECORD > b) saveRecord(); },
+  [LS_UITGEPAKT]: raw => { const d = JSON.parse(raw || '""'); if(typeof d === 'string' && d > UITGEPAKT) UITGEPAKT = d; },
   [LS_GROEPEN]: raw => { const gr = JSON.parse(raw || '[]'); if(Array.isArray(gr)) GROEPEN = gr.filter(g => g && g.id).map(normGroep); },
 };
 function ververs(){
@@ -1013,16 +1020,15 @@ function pipInfo(){
   // Pip pakt de nieuwe woorden (afgelopen week) samen met haar uit: dicht cadeautje, open doosje, strik op het hoofd.
   let doos = false;
   if((m === 'blij' || m === 'super' || m === 'nieuw') && !(st.n >= 2 && !st.vandaag)){
-    const recent = act.flatMap(l => l.words).filter(w => w.t && nd.getTime() - w.t < 7 * DAY);
-    const nog = recent.filter(w => status(w) !== 'gekend').length;
+    const recent = recenteWoorden(), nog = nogUitpakken();
     if(nieuw.length){
       t = (nieuw.length === 1 ? 'Er staat 1 nieuw woord' : 'Er staan ' + nieuw.length + ' nieuwe woorden') + ' klaar. Zullen we die eerst doen?';
       doos = 'cadeau';
     } else if(nog){
       t = 'We zijn je nieuwe woorden aan het uitpakken. Nog ' + nog + ' te gaan!';
       doos = 'open';
-    } else if(recent.length && Math.min(...recent.map(w => daysSince(w.laatst))) === 0){
-      // Vandaag het laatste nieuwe woord gekend: één dag de strik op.
+    } else if(recent.length && UITGEPAKT === dkey(nd.getTime())){
+      // Vandaag het laatste nieuwe woord gekend: alleen deze dag de strik op, hoe vaak ze ook oefent.
       m = 'super'; t = 'Alles uitgepakt! Je kent al je nieuwe woorden.';
       doos = 'strik';
     }
@@ -1492,9 +1498,11 @@ function answer(known){
   q.stap = (q.stap || 0) + 1;
   if(!w){ render(); return; }
   // Het antwoord telt voor het woord in alle lijsten waarin het staat, zodat die niet uit elkaar lopen.
-  const tijd = nu().toISOString();
+  const tijd = nu().toISOString(), nogVoor = nogUitpakken();
   for(const x of zelfdeWoorden(w)){ if(known){ x.goed++; x.reeks++; } else { x.fout++; x.reeks = 0; } x.laatst = tijd; }
   save();
+  // Net het laatste nieuwe woord gekend: vandaag is de uitpakdag (Pip draagt de strik).
+  if(nogVoor && !nogUitpakken()){ UITGEPAKT = dkey(nu().getTime()); saveUitgepakt(); }
   // Dagen op rij: na DAG_MIN kaarten telt vandaag mee.
   const vk = dkey(nu().getTime()); DAGEN[vk] = (DAGEN[vk] || 0) + 1; saveDagen();
   if(DAGEN[vk] === DAG_MIN){
