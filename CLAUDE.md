@@ -21,7 +21,7 @@ Alles blijft op het apparaat (localStorage). Er is geen server, geen account en 
 - `README.md`: uitleg voor Barry (publiceren, op de iPad zetten).
 - `demo/` (staat in `.gitignore`, alleen lokaal): `opname.mjs` is een Playwright-script dat een demovideo opneemt en tegelijk dient als **regressietest** door de hele app.
 
-Online via GitHub Pages (repo `Barry-Westdorp/nmg-oefenen`, branch `main`, root).
+Online op **https://nmg.bamaloe.nl** via Cloudflare Pages (repo `Barry-Westdorp/nmg-oefenen`, branch `main`). Zie "Hosting".
 
 ## Werkwijze bij elke wijziging
 
@@ -38,7 +38,7 @@ Online via GitHub Pages (repo `Barry-Westdorp/nmg-oefenen`, branch `main`, root)
    cd demo && node opname.mjs
    ```
    Downloads in tests onderscheppen (bijv. `HTMLAnchorElement.prototype.click` stubben), zodat er geen bestanden op de Mac van Barry belanden.
-7. Committen; Barry pusht. Na de push kun je de live versie controleren door `BIJGEWERKT` en `CACHE` op de GitHub Pages-site op te halen.
+7. Committen; Barry pusht. Na de push kun je de live versie controleren door `BIJGEWERKT` en `CACHE` op `https://nmg.bamaloe.nl` op te halen.
 
 ## Testmodus voor datums
 
@@ -64,7 +64,7 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 | `nmg-oefenen-uitgepakt` | dag waarop ze haar laatste nieuwe woord kende (strik op Pips hoofd), niet in de back-up |
 | `nmg-oefenen-koppel` | woord waarvoor een gebaarlink wordt gezocht (30 min geldig) |
 
-Gegevens horen bij het webadres. **Een nieuw adres (bijv. verhuizen naar Cloudflare) betekent een lege app**: gebruikers moeten dan een back-up maken en terugzetten. Zie "Hosting" hieronder.
+Gegevens horen bij het webadres. **Een nieuw adres betekent een lege app**: gebruikers moeten dan een back-up maken en terugzetten. Zie "Hosting" hieronder.
 
 ## Opbouw van `index.html`
 
@@ -134,10 +134,10 @@ Woorden kunnen een link naar een gebaar hebben (`links`, `mijn` = gekozen voorbe
 
 ## Hosting
 
-- Nu: GitHub Pages; het adres bevat de GitHub-gebruikersnaam.
-- Plan (gepauzeerd): verhuizen naar **Cloudflare Pages** (`nmg-oefenen.pages.dev`), zodat Barry's naam niet in het adres staat en de repo privé kan.
-  - Gebruik de route "Continue to Pages", niet de Workers-route: die geeft `*.barry-f41.workers.dev`, met zijn naam erin.
-  - Bij de GitHub-koppeling kiest Barry zelf "Only select repositories" (nmg-oefenen en Spado-wbgt).
-  - Alternatief zonder koppeling: uploaden met wrangler vanaf de Mac.
-- Bij een verhuizing: oude site laten staan tot zijn vrouw haar back-up op het nieuwe adres heeft teruggezet en de snelkoppeling heeft vervangen. Pas daarna de repo privé maken.
-- Bij voorkeur verhuizen vóórdat de app breed wordt gedeeld.
+- **Cloudflare Pages**, project `nmg-oefenen`, gekoppeld aan GitHub (alleen geselecteerde repo's). Elke push naar `main` gaat vanzelf online.
+  - Adressen: `https://nmg.bamaloe.nl` (hoofdadres) en `https://nmg-oefenen.pages.dev`.
+  - Build command: `mkdir -p public && cp -r index.html sw.js manifest.webmanifest icons public/`, output directory `public`. Zo komen alleen de app-bestanden online en niet `CLAUDE.md`/`README.md`. **Nieuw bestand dat de app nodig heeft? Zet het in dit build command** (in het Cloudflare-dashboard, Settings > Build).
+  - Onbekende paden geven `index.html` terug (geen 404).
+- **DNS**: domein `bamaloe.nl` staat bij mijn.host (DNS blijft daar). Record `CNAME nmg -> nmg-oefenen.pages.dev`. Er is een wildcard-A-record (`*`) naar de server van mijn.host; een nieuw subdomein zonder eigen record komt daar uit (zonder https). Nieuwe records bij mijn.host zijn binnen enkele minuten actief.
+- Verhuisd van GitHub Pages op 20 december 2026. Nog te doen: zijn vrouw zet haar back-up terug op `nmg.bamaloe.nl` en vervangt de snelkoppeling. Pas daarna GitHub Pages uitzetten en de repo privé maken (de Cloudflare-koppeling blijft werken).
+- Nooit de Workers-route gebruiken: die geeft `*.barry-f41.workers.dev`, met zijn naam erin.

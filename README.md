@@ -5,7 +5,7 @@ Een kleine web-app om NmG-gebaren te oefenen met je eigen woordenlijsten. Hij we
 - Je maakt zoveel lijsten als je wilt en oefent met één of meer lijsten tegelijk.
 - De woorden komen in willekeurige volgorde. Weet je een woord niet, dan komt het een paar kaarten later terug.
 - Per woord houdt de app bij hoe vaak je het goed en fout had. Een woord staat op *Ken ik* als je het 3 keer achter elkaar wist.
-- Alles blijft op je eigen apparaat. Er gaat niets naar een server. Met "Back-up maken" bewaar je je lijsten als bestand, bijvoorbeeld in iCloud Drive.
+- Alles blijft op je eigen apparaat. Er gaat niets naar een server. Met "Back-up maken" bewaar je je lijsten als bestand, bijvoorbeeld in je cloudopslag.
 
 ## Bestanden
 
@@ -13,12 +13,13 @@ Een kleine web-app om NmG-gebaren te oefenen met je eigen woordenlijsten. Hij we
 - `sw.js`: zorgt dat de app ook zonder internet werkt.
 - `manifest.webmanifest` en `icons/`: naam en icoon op het beginscherm.
 
-## Online zetten met GitHub Pages
+## Online
 
-1. Open GitHub Desktop, kies **File > Add Local Repository** en selecteer deze map.
-2. Klik op **Publish repository**. Zet het vinkje "Keep this code private" uit (GitHub Pages is gratis voor openbare repositories). Alleen de app-code wordt openbaar, je woordenlijsten niet.
-3. Ga op github.com naar de repository, dan **Settings > Pages**. Kies bij *Branch* `main` en map `/ (root)` en klik op **Save**.
-4. Na een minuut staat de app op `https://<jouw-gebruikersnaam>.github.io/nmg-oefenen/`.
+De app staat op **https://nmg.bamaloe.nl**, via Cloudflare Pages. Cloudflare is gekoppeld aan deze repository: na elke push naar `main` staat de nieuwe versie binnen een minuut online.
+
+Alleen de app-bestanden komen online (`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`). Dat staat in het build command in Cloudflare (Settings > Build). Komt er een bestand bij dat de app nodig heeft, zet het daar dan ook in.
+
+Het domein bamaloe.nl staat bij mijn.host. Daar wijst het record `CNAME nmg` naar `nmg-oefenen.pages.dev`.
 
 ## Op de iPad of iPhone zetten
 
