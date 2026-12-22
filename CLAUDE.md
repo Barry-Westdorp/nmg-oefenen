@@ -2,7 +2,7 @@
 
 Een kleine web-app (PWA) om NmG-gebaren (Nederlands met Gebaren) te oefenen met eigen woordenlijsten. Gemaakt door Barry voor zijn vrouw, die een NmG-cursus volgt. Ze gebruikt hem dagelijks op haar iPad via een snelkoppeling op het beginscherm. Misschien deelt ze hem later met medecursisten.
 
-Alles blijft op het apparaat (localStorage). Er is geen server, geen account en geen analytics. De interface en alle teksten zijn in het Nederlands.
+Alles blijft op het apparaat (localStorage). Er is geen server en geen account. Bezoeken worden alleen anoniem geteld met Cloudflare Web Analytics (zonder cookies); Cloudflare Pages voegt dat script bij elke deploy zelf toe, het staat niet in de code. Zie de privacyverklaring op www.bamaloe.nl/privacy/. De interface en alle teksten zijn in het Nederlands.
 
 ## Afspraken met Barry
 
