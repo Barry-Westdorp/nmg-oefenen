@@ -1291,12 +1291,14 @@ function viewList(){
       for(const id of [...S.kies]) if(!l.words.some(w => w.id === id)) S.kies.delete(id);
       const n = S.kies.size, alle = ws.length && ws.every(w => S.kies.has(w.id));
       const gekozen = l.words.filter(w => S.kies.has(w.id)), opg = gekozen.filter(w => w.op).length;
-      h += `<div class="kiesbalk"><div class="row between"><b>${n ? plural(n, 'woord', 'woorden') + ' gekozen' : 'Tik op de woorden die je wilt ' + (S.lists.size > 1 ? 'verplaatsen, kopiëren of opbergen' : 'opbergen')}</b>
+      // Twee soorten kiezen, elk met maar één taak: opbergen, of verplaatsen/kopiëren.
+      const opb = S.kiesDoel === 'op';
+      h += `<div class="kiesbalk"><div class="row between"><b>${n ? plural(n, 'woord', 'woorden') + ' gekozen' : 'Tik op de woorden die je wilt ' + (opb ? 'opbergen' : 'verplaatsen of kopiëren')}</b>
         <div class="row" style="gap:4px"><button class="btn ghost sm" data-a="kies-alle">${alle ? 'Niets kiezen' : 'Alles kiezen'}</button><button class="btn ghost sm" data-a="kies-stop">Annuleren</button></div></div>
-        ${S.lists.size > 1 ? `<div class="row">${naarKeuze(l, 'kies-naar')}<button class="btn" data-a="kies-cp"${n ? '' : ' disabled'}>Kopiëren</button><button class="btn primary" data-a="kies-mv"${n ? '' : ' disabled'}>Verplaatsen</button></div>` : ''}
-        <div class="row">${opg && opg === n ? `<button class="btn" data-a="kies-terug">Weer laten meedoen</button>` : `<button class="btn" data-a="kies-op"${n ? '' : ' disabled'}>Opbergen</button>`}<span class="muted small">Opgeborgen woorden komen niet meer langs bij het oefenen.</span></div></div>`;
-    } else if(l.words.length > 1 && !S.editWord){
-      h += `<div class="row" style="justify-content:flex-end;margin-top:-4px"><button class="btn ghost sm" data-a="kies-start">Selecteren</button></div>`;
+        ${opb ? `<div class="row">${opg && opg === n ? `<button class="btn primary" data-a="kies-terug">Weer laten meedoen</button>` : `<button class="btn primary" data-a="kies-op"${n ? '' : ' disabled'}>Opbergen</button>`}<span class="muted small">Opgeborgen woorden komen niet meer langs bij het oefenen.</span></div>`
+          : `<div class="row">${naarKeuze(l, 'kies-naar')}<button class="btn" data-a="kies-cp"${n ? '' : ' disabled'}>Kopiëren</button><button class="btn primary" data-a="kies-mv"${n ? '' : ' disabled'}>Verplaatsen</button></div>`}</div>`;
+    } else if(!S.editWord){
+      h += `<div class="row" style="justify-content:flex-end;margin-top:-4px"><button class="btn ghost sm" data-a="kies-start" data-v="op">Woorden opbergen</button>${l.words.length > 1 && S.lists.size > 1 ? '<button class="btn ghost sm" data-a="kies-start" data-v="naar">Verplaatsen of kopiëren</button>' : ''}</div>`;
     }
     if(!ws.length) h += `<p class="muted">Geen woorden met deze status.</p>`;
     else h += `<div class="words">` + ws.map(w => wordRow(w)).join('') + `</div>`;
@@ -1554,7 +1556,7 @@ function viewDone(){
   else if(q.bk) bk = `<p class="bubble">${esc(backupVraagTekst(q.bk))}</p><div class="row"><button class="btn primary" data-a="pip-backup">Back-up maken</button><button class="btn ghost" data-a="backup-later">Later</button></div>`;
   // Eén keer per ronde bepalen of Pip voorstelt om woorden op te bergen (niet als er al iets anders gevraagd wordt).
   if(q.opb === undefined){
-    q.opb = (finished && !q.controle && !q.bk && !q.recordWeer && !q.mijlpaal && !q.kaarten) ? opbergVoorstel(q) : null;
+    q.opb = (finished && !q.controle && !q.bk && !q.recordWeer && !q.mijlpaal) ? opbergVoorstel(q) : null;   // de felicitatie voor 100 kaarten mag erboven staan
     if(q.opb){ OPB.gevraagd = dkey(nu().getTime()); saveOpb(); }
   }
   let ob = '';
@@ -1710,7 +1712,7 @@ $app.addEventListener('click', e => {
       if(a === 'woord-mv'){ S.editWord = null; setPending(null); }
       if(t) toast(t); break;
     }
-    case 'kies-start': S.kies = new Set(); S.editWord = null; S.confirm = null; break;
+    case 'kies-start': S.kies = new Set(); S.kiesDoel = v === 'op' ? 'op' : 'naar'; S.editWord = null; S.confirm = null; break;
     case 'kies-stop': S.kies = null; break;
     case 'kies-w': if(S.kies){ S.kies.has(id) ? S.kies.delete(id) : S.kies.add(id); } break;
     case 'kies-alle': if(S.kies && l){

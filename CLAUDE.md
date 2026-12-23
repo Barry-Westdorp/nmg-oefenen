@@ -83,8 +83,8 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 ## Oefenen
 
 - **Opbergen**: een woord met `w.op` (tijdstip) doet niet mee bij het oefenen: niet in `pipRonde`, `pool()` of de gewone tegels. `w.nv`: tot dan stelt Pip opbergen niet voor. Opbergen en terugzetten gaan via `zetOpgeborgen()` en gelden voor alle exemplaren van het woord. `klaar(c)` = gekend + opgeborgen, voor "alles groen".
-  - Pip stelt het voor op het eindscherm (`opbergVoorstel`, `q.opb`): woorden uit de ronde met `reeks >= SET.opberg` (5/10/20, 0 = nooit), hooguit 20, één keer per dag, alles aangevinkt. Uitgevinkt = 30 dagen niet vragen. Back-upvraag, record, mijlpaal en 100 kaarten gaan voor.
-  - Met de hand: Selecteren in een lijst (ook met maar één lijst) of Opbergen in het wijzigpaneel.
+  - Pip stelt het voor op het eindscherm (`opbergVoorstel`, `q.opb`): woorden uit de ronde met `reeks >= SET.opberg` (5/10/20, 0 = nooit), hooguit 20, één keer per dag, alles aangevinkt. Uitgevinkt = 30 dagen niet vragen. Back-upvraag, record en mijlpaal gaan voor; de felicitatie voor 100 kaarten staat erboven.
+  - Met de hand: knop "Woorden opbergen" in een lijst (`S.kiesDoel = 'op'`; "Verplaatsen of kopiëren" is een aparte kiesmodus) of Opbergen in het wijzigpaneel.
   - Tegel "Opgeborgen" (alleen als er zijn) opent het overzicht (`opgeborgenHtml`) met "Weer laten meedoen" en "Controleer er 10".
   - Controle (`controleWoorden`, `SET.controle` 30/90/0 dagen): Pip zet een regel onder de knoppen. Een controleronde (`q.controle`) kiest de opgeborgen woorden die het langst wachten; een woord dat ze niet weet, doet weer mee (`answer` zet `op` op 0).
 - **Pips ronde** (`pipRonde`): maximaal 20 woorden uit de actieve lijsten, op volgorde van belang: opfrissen, lastig, bijna, nieuw. "Ken ik" doet niet mee. Kent ze alles, dan 10 willekeurige als herhaling.
