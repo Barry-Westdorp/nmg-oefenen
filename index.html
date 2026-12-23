@@ -74,7 +74,7 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .stat b{display:block; font-family:var(--f-display); font-size:1.6rem; font-variant-numeric:tabular-nums; line-height:1.1}
 .stat span{font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:6px}
 .dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none}
-.d-gekend{background:var(--good)} .d-opfrissen{background:var(--fris)} .d-bijna{background:var(--bijna)} .d-lastig{background:var(--bad)} .d-nieuw{background:var(--new)}
+.d-gekend{background:var(--good)} .d-opfrissen{background:var(--fris)} .d-bijna{background:var(--bijna)} .d-lastig{background:var(--bad)} .d-nieuw{background:var(--new)} .d-opgeborgen{background:var(--accent)}
 
 .lists{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px}
 .card-btn{font:inherit; color:inherit; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:10px; min-width:0}
@@ -83,7 +83,7 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .bar{display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--surface-2)}
 .bar i{display:block; height:100%}
 .bar i + i{border-left:2px solid var(--surface)}  /* naadje: zo zie je losse vlakjes, ook als twee kleuren naast elkaar staan */
-.bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--bijna)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)}
+.bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--bijna)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)} .bar .s-opgeborgen{background:var(--accent)}
 
 .empty{text-align:center; padding:40px 18px; align-items:center}
 .empty .mark{width:64px; height:64px; border-radius:18px}
@@ -110,7 +110,7 @@ textarea{min-height:150px; resize:vertical}
 .word .txt p{color:var(--muted); font-size:.9rem; overflow-wrap:anywhere}
 .score{font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
 .tag{font-size:.8rem; font-weight:800; border-radius:99px; padding:3px 10px; white-space:nowrap}
-.t-gekend{background:var(--good-soft); color:var(--good)} .t-opfrissen{background:var(--fris-soft); color:var(--fris)} .t-bijna{background:var(--bijna-soft); color:var(--bijna-ink)} .t-lastig{background:var(--bad-soft); color:var(--bad)} .t-nieuw{background:var(--surface-2); color:var(--muted)}
+.t-gekend{background:var(--good-soft); color:var(--good)} .t-opfrissen{background:var(--fris-soft); color:var(--fris)} .t-bijna{background:var(--bijna-soft); color:var(--bijna-ink)} .t-lastig{background:var(--bad-soft); color:var(--bad)} .t-nieuw{background:var(--surface-2); color:var(--muted)} .t-opgeborgen{background:var(--accent-soft); color:var(--accent)}
 .word.editing{background:var(--surface-2)}
 
 .confirm{background:var(--bad-soft); border-radius:12px; padding:12px 14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
@@ -324,6 +324,11 @@ button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
 }
 /* Rustdag */
 .wd.rust i{border-style:dashed; border-color:var(--fris); color:var(--fris)}
+/* ---------- Opbergen ---------- */
+.stats.zes{grid-template-columns:repeat(6, minmax(0,1fr))}
+@media (max-width:560px){ .stats.zes{grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px} .stats.zes .stat{padding:12px 8px} .stats.zes .stat span{gap:4px; font-size:.8rem} .stats.zes .stat .pijl{display:none} }
+.controle{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding-top:10px; border-top:1px solid var(--line)}
+.words.opberg{max-height:320px; overflow-y:auto}
 </style>
 </head>
 <body>
@@ -336,17 +341,24 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-18';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-23';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
 const LS_KOPPEL = 'nmg-oefenen-koppel';
 const LS_DAGEN = 'nmg-oefenen-dagen';
-const ST = {gekend:'Ken ik', opfrissen:'Opfrissen', bijna:'Bijna', lastig:'Lastig', nieuw:'Nieuw'};
+const ST = {gekend:'Ken ik', opfrissen:'Opfrissen', bijna:'Bijna', lastig:'Lastig', nieuw:'Nieuw', opgeborgen:'Opgeborgen'};
 const ORDER = ['gekend','opfrissen','bijna','lastig','nieuw'];
 const HERHAAL = [[7,'1 week'],[14,'2 weken'],[30,'1 maand'],[90,'3 maanden'],[0,'Nooit']];
 const DAY = 86400000;
-const SET = {herhaal:14, jarig:'', backup:14};   // jarig: 'mm-dd' of leeg; backup: om de hoeveel dagen Pip aan een back-up herinnert (0 = nooit)
+const SET = {herhaal:14, jarig:'', backup:14, opberg:10, controle:30};   // jarig: 'mm-dd' of leeg; backup: om de hoeveel dagen Pip aan een back-up herinnert (0 = nooit)
+// Opbergen: woorden die ze echt kent, doen niet meer mee bij het oefenen (w.op = tijdstip van opbergen).
+// opberg: na hoeveel keer op rij goed Pip voorstelt om op te bergen (0 = nooit); controle: om de hoeveel dagen Pip opgeborgen woorden controleert (0 = nooit).
+const OPBERG_KEUZE = [[5,'5 keer goed'],[10,'10 keer goed'],[20,'20 keer goed'],[0,'Nooit']];
+const CONTROLE_KEUZE = [[30,'Elke maand'],[90,'Elke 3 maanden'],[0,'Nooit']];
+const OPBERG_MAX = 20, CONTROLE_N = 10, NIET_VRAGEN = 30;   // hooguit 20 voorstellen; 10 per controle; uitgevinkt: 30 dagen niet vragen
+const LS_OPB = 'nmg-oefenen-opbergen';   // {gevraagd:'jjjj-mm-dd', gecontroleerd:'jjjj-mm-dd'}, niet in de back-up
+let OPB = {};
 const BACKUP_KEUZE = [[7,'Elke week'],[14,'Elke 2 weken'],[30,'Elke maand'],[0,'Nooit']];
 const LS_BINFO = 'nmg-oefenen-backup-pip';   // {later, gevraagd, tips}: wanneer Pip het vroeg en of ze "Later" koos
 let DAGEN = {};           // 'jjjj-mm-dd' -> aantal beantwoorde kaarten die dag
@@ -401,7 +413,8 @@ const normLink = k => ({id:String(k.id||mkId()), url:String(k.url||''), label:St
 function normWord(w){
   const links = Array.isArray(w.links) ? w.links.map(normLink).filter(k => /^https:\/\//i.test(k.url)) : [];
   const mijn = links.some(k => k.id === w.mijn) ? String(w.mijn) : (links[0] ? links[0].id : null);
-  return {id:String(w.id||mkId()), w:String(w.w||''), g:String(w.g||''), goed:+w.goed||0, fout:+w.fout||0, reeks:+w.reeks||0, laatst:w.laatst||null, links, mijn, t:+w.t||0};  // t: wanneer het woord is toegevoegd
+  return {id:String(w.id||mkId()), w:String(w.w||''), g:String(w.g||''), goed:+w.goed||0, fout:+w.fout||0, reeks:+w.reeks||0, laatst:w.laatst||null, links, mijn, t:+w.t||0,  // t: wanneer het woord is toegevoegd
+    op:+w.op||0, nv:+w.nv||0};  // op: opgeborgen sinds; nv: Pip stelt opbergen niet voor tot dit tijdstip
 }
 const mijnLink = w => w.links.find(k => k.id === w.mijn) || w.links[0] || null;
 const linkLabel = (w, k) => k.label || (w.links.length > 1 ? 'Gebaar ' + (w.links.indexOf(k) + 1) : 'Gebaar');
@@ -417,12 +430,30 @@ const middag = t => { const x = new Date(t); x.setHours(12, 0, 0, 0); return x.g
 const daysSince = iso => { const t = iso ? Date.parse(iso) : NaN; return isNaN(t) ? Infinity : Math.max(0, Math.round((middag(nu()) - middag(t)) / DAY)); };
 // Een gekend woord dat je te lang niet hebt geoefend, moet opgefrist worden.
 function status(w){
+  if(w.op) return 'opgeborgen';
   if(w.goed + w.fout === 0) return 'nieuw';
   if(w.reeks >= 3) return (SET.herhaal && daysSince(w.laatst) >= SET.herhaal) ? 'opfrissen' : 'gekend';
   if(w.reeks >= 1) return 'bijna';
   return 'lastig';
 }
-function counts(words){ const c={gekend:0,opfrissen:0,bijna:0,lastig:0,nieuw:0}; for(const w of words) c[status(w)]++; return c; }
+function counts(words){ const c={gekend:0,opfrissen:0,bijna:0,lastig:0,nieuw:0,opgeborgen:0}; for(const w of words) c[status(w)]++; return c; }
+// Woorden die klaar zijn: groen of opgeborgen.
+const klaar = c => c.gekend + c.opgeborgen;
+function saveOpb(){ try{ const j = JSON.stringify(OPB); localStorage.setItem(LS_OPB, j); gezien[LS_OPB] = j; }catch(e){} }
+// Opbergen of weer laten meedoen geldt voor het woord in alle lijsten waarin het staat.
+function zetOpgeborgen(w, aan){ const t = aan ? nu().getTime() : 0; for(const x of zelfdeWoorden(w)) x.op = t; }
+// Is het tijd om opgeborgen woorden te controleren? Geeft de woorden (hooguit CONTROLE_N), anders een lege lijst.
+function controleWoorden(alleenAlsTijd){
+  const items = [];
+  for(const l of activeLists()) for(const w of l.words) if(w.op) items.push({l:l.id, w:w.id, op:w.op});
+  if(!items.length) return [];
+  if(alleenAlsTijd){
+    if(!SET.controle) return [];
+    if(OPB.gecontroleerd && daysSince(OPB.gecontroleerd + 'T12:00:00') < SET.controle) return [];
+    if(!items.some(x => daysSince(new Date(x.op).toISOString()) >= SET.controle)) return [];
+  }
+  return uniek(langstGewacht(items.map(({l, w}) => ({l, w})))).slice(0, CONTROLE_N);
+}
 const lastPracticed = l => l.words.reduce((m, w) => (w.laatst && (!m || w.laatst > m)) ? w.laatst : m, null);
 const activeLists = () => sortedLists().filter(l => l.actief);
 const herhaalLabel = d => (HERHAAL.find(x => x[0] === d) || [0, d + ' dagen'])[1];
@@ -473,7 +504,7 @@ function streak(){
 function saveUitgepakt(){ try{ const j = JSON.stringify(UITGEPAKT); localStorage.setItem(LS_UITGEPAKT, j); gezien[LS_UITGEPAKT] = j; }catch(e){} }
 // Woorden die de afgelopen week zijn toegevoegd (in lijsten die meedoen), en hoeveel daarvan nog niet op "Ken ik" staan.
 const recenteWoorden = () => activeLists().flatMap(l => l.words).filter(w => w.t && nu().getTime() - w.t < 7 * DAY);
-const nogUitpakken = () => recenteWoorden().filter(w => status(w) !== 'gekend').length;
+const nogUitpakken = () => recenteWoorden().filter(w => status(w) !== 'gekend' && !w.op).length;
 function saveRecord(){ try{ const j = JSON.stringify({best:RECORD}); localStorage.setItem(LS_RECORD, j); gezien[LS_RECORD] = j; }catch(e){} }
 // Het record wordt nooit kleiner. Bijwerken als de bewaarde dagen een langere reeks laten zien.
 function bijRecord(){ const b = streak().best; if(b > RECORD){ RECORD = b; saveRecord(); } return RECORD; }
@@ -547,7 +578,9 @@ const fmtDate = iso => { try{ return new Date(iso).toLocaleDateString('nl-NL', {
 const gezien = {};
 const LEZERS = {
   [LS]: raw => { const m = new Map(); if(raw) for(const l of JSON.parse(raw)) if(l && l.id) m.set(String(l.id), normList(l.id, l)); S.lists = m; },
-  [LS_SET]: raw => { const st = JSON.parse(raw || '{}'); SET.herhaal = typeof st.herhaal === 'number' ? st.herhaal : 14; SET.jarig = geldigJarig(st.jarig) ? st.jarig : ''; SET.backup = [7,14,30,0].includes(st.backup) ? st.backup : 14; },
+  [LS_SET]: raw => { const st = JSON.parse(raw || '{}'); SET.herhaal = typeof st.herhaal === 'number' ? st.herhaal : 14; SET.jarig = geldigJarig(st.jarig) ? st.jarig : ''; SET.backup = [7,14,30,0].includes(st.backup) ? st.backup : 14;
+    SET.opberg = [5,10,20,0].includes(st.opberg) ? st.opberg : 10; SET.controle = [30,90,0].includes(st.controle) ? st.controle : 30; },
+  [LS_OPB]: raw => { const o = JSON.parse(raw || '{}'); OPB = o && typeof o === 'object' ? o : {}; },
   [LS_DAGEN]: raw => {
     // Per dag telt het hoogste aantal: een telling wordt nooit kleiner.
     const dg = JSON.parse(raw || '{}'); if(!dg || typeof dg !== 'object') return;
@@ -658,6 +691,8 @@ function zetTerug(data){
   if(data.instellingen && typeof data.instellingen.herhaal === 'number'){ SET.herhaal = data.instellingen.herhaal; saveSettings(); }
   if(data.instellingen && geldigJarig(data.instellingen.jarig)){ SET.jarig = data.instellingen.jarig; saveSettings(); }
   if(data.instellingen && [7,14,30,0].includes(data.instellingen.backup)){ SET.backup = data.instellingen.backup; saveSettings(); }
+  if(data.instellingen && [5,10,20,0].includes(data.instellingen.opberg)){ SET.opberg = data.instellingen.opberg; saveSettings(); }
+  if(data.instellingen && [30,90,0].includes(data.instellingen.controle)){ SET.controle = data.instellingen.controle; saveSettings(); }
   if(data.dagen && typeof data.dagen === 'object'){ for(const [k, v] of Object.entries(data.dagen)) if(/^\d{4}-\d\d-\d\d$/.test(k)) DAGEN[k] = Math.max(DAGEN[k] || 0, +v || 0); saveDagen(); }
   if(+data.record > RECORD){ RECORD = +data.record; saveRecord(); }
   bijRecord();
@@ -794,7 +829,7 @@ function view(){
 }
 function bar(c, total){
   if(!total) return '<div class="bar"></div>';
-  return '<div class="bar" aria-hidden="true">' + ORDER.map(k => c[k] ? `<i class="s-${k}" style="width:${(c[k]/total*100).toFixed(2)}%"></i>` : '').join('') + '</div>';
+  return '<div class="bar" aria-hidden="true">' + ['opgeborgen', ...ORDER].map(k => c[k] ? `<i class="s-${k}" style="width:${(c[k]/total*100).toFixed(2)}%"></i>` : '').join('') + '</div>';
 }
 function newListForm(){
   return `<form class="panel" id="f-newlist"><div class="form-row">
@@ -985,13 +1020,13 @@ function pipInfo(){
   const words = act.flatMap(l => l.words);
   const c = counts(words), n = words.length;
   const last = act.reduce((m, l) => Math.min(m, daysSince(lastPracticed(l))), Infinity);
-  const todo = n - c.gekend;
+  const todo = n - klaar(c), mee = n - c.opgeborgen;   // mee: woorden die nog meedoen bij het oefenen
   const fris = act.filter(l => counts(l.words).opfrissen).sort((a, b) => counts(b.words).opfrissen - counts(a.words).opfrissen)[0];
   let m, t;
   if(!n){ m = 'nieuw'; t = act.length ? 'Zet een paar woorden in je lijst, dan gaan we oefenen!' : 'Er doet nu geen lijst mee. Zet een lijst aan, dan help ik je oefenen.'; }
   else if(last === Infinity){ m = 'nieuw'; t = dagPick(['Hoi, ik ben Pip! Zullen we samen beginnen?', 'Hoi! Ik ben Pip. Klaar voor je eerste ronde?']); }
   else if(last >= Math.max(7, SET.herhaal || 14)){ m = 'mist'; t = dagPick(['Ik mis je! Het is al ' + last + ' dagen geleden.', 'Hé, kom je weer oefenen? Je gebaren wachten op je.', 'Al ' + last + ' dagen niet geoefend… Vijf minuutjes samen?']); }
-  else if(c.gekend / n >= 0.8 && !c.opfrissen && !c.lastig){ m = 'super'; t = todo ? dagPick(['Wauw, bijna alles is groen! Nog ' + todo + ' te gaan.', 'Wat ken jij al veel gebaren! Ik ben trots op je.']) : dagPick(['Alles is groen! Je bent een kanjer.', 'Alles groen! Kort herhalen houdt het zo.']); }
+  else if(klaar(c) / n >= 0.8 && !c.opfrissen && !c.lastig){ m = 'super'; t = todo ? dagPick(['Wauw, bijna alles is groen! Nog ' + todo + ' te gaan.', 'Wat ken jij al veel gebaren! Ik ben trots op je.']) : dagPick(['Alles is groen! Je bent een kanjer.', 'Alles groen! Kort herhalen houdt het zo.']); }
   else if(c.opfrissen >= Math.max(3, n * 0.25) || last >= 4){ m = 'twijfel'; t = c.opfrissen ? (c.opfrissen + ' ' + (c.opfrissen === 1 ? 'woord wordt' : 'woorden worden') + ' een beetje vergeten' + (fris ? ', vooral in "' + fris.name + '"' : '') + '. Even opfrissen?') : 'Het is al ' + last + ' dagen stil. Zullen we even oefenen?'; }
   else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is groen.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
   const st = streak();
@@ -1010,7 +1045,7 @@ function pipInfo(){
   if(feestTekst){
     if(m !== 'mist' && f !== 'pasen') m = 'super';
     t = feestTekst;
-    return {m, t, c, n, todo, act, nieuw};
+    return {m, t, c, n, todo, mee, act, nieuw, controle:[]};
   }
   if(f === 'zomer' && m === 'blij') t = dagPick([t, t, 'Lekker weer om even te oefenen. Zonnebril op en gaan!']);
   if(n && !st.n && RECORD >= 3 && m !== 'mist') t = 'Je reeks is even gestopt, geeft niks.' + ' Je record van ' + RECORD + ' dagen blijft staan. Zullen we een nieuwe reeks beginnen?';
@@ -1037,7 +1072,10 @@ function pipInfo(){
       doos = 'strik';
     }
   }
-  return {m, t, c, n, todo, act, nieuw, doos};
+  // Tijd om opgeborgen woorden te controleren? Pip zegt het als ze vandaag al heeft geoefend en er niets anders speelt.
+  const controle = controleWoorden(true);
+  if(controle.length && st.vandaag && !doos && (m === 'blij' || m === 'super')) t = 'Zullen we eens kijken of je een paar opgeborgen woorden nog weet?';
+  return {m, t, c, n, todo, mee, act, nieuw, doos, controle};
 }
 // Een ronde voor Pip: eerst wat opgefrist moet worden en wat lastig is, maximaal 20 woorden.
 // Net toegevoegde woorden krijgen maximaal PIP_NIEUW vaste plekken, zodat ze dezelfde dag al voorbijkomen.
@@ -1047,7 +1085,7 @@ function pipRonde(info){
   const vrij = (info.nieuw || []).map(it => ({...it, t:(findWord(it) || {}).t || 0})).sort((a, b) => b.t - a.t).slice(0, PIP_NIEUW);
   const vast = new Set(vrij.map(x => x.l + '|' + x.w));
   let items = [];
-  for(const l of info.act) for(const w of l.words) if(!vast.has(l.id + '|' + w.id)) items.push({l:l.id, w:w.id, r:rank[status(w)]});
+  for(const l of info.act) for(const w of l.words) if(!w.op && !vast.has(l.id + '|' + w.id)) items.push({l:l.id, w:w.id, r:rank[status(w)]});
   const todo = items.filter(x => x.r < 4);
   if(!todo.length && !vrij.length) return uniek(shuffle(items).map(({l, w}) => ({l, w}))).slice(0, 10);
   shuffle(todo).sort((a, b) => a.r - b.r);
@@ -1108,15 +1146,20 @@ function adventHtml(){
   return h + `</section>`;
 }
 function pipCard(info){
-  const k = info.n ? (info.todo ? Math.min(20, info.todo) : Math.min(10, info.n)) : 0;
+  const k = info.mee ? (info.todo ? Math.min(20, info.todo) : Math.min(10, info.mee)) : 0;
+  const ctl = info.controle.length ? `<div class="controle"><span class="muted small">Tijd om je opgeborgen woorden te controleren.</span><div class="row" style="gap:6px"><button class="btn sm" data-a="controle">Controleer er ${info.controle.length}</button><button class="btn ghost sm" data-a="controle-later">Nu niet</button></div></div>` : '';
   return `<section class="pip-card"><div class="pip-fig">${pipSvg(info.m, info.doos)}</div>
     <div class="pip-talk"><p class="bubble">${esc(info.t)}</p>${streakHtml()}
-    ${k ? `<div class="row"><button class="btn primary" data-a="pip-start">${info.todo ? 'Oefen ' + k + ' ' + (k === 1 ? 'woord' : 'woorden') : 'Herhaal ' + k + ' woorden'}</button>${info.nieuw.length ? `<button class="btn" data-a="pip-nieuw">${info.nieuw.length === 1 ? 'Oefen het nieuwe woord' : 'Oefen de ' + info.nieuw.length + ' nieuwe'}</button>` : ''}<button class="btn ghost" data-a="setup">Zelf kiezen</button></div>` : '<div class="row"><button class="btn" data-a="setup">Oefenen</button></div>'}</div></section>`;
+    ${k ? `<div class="row"><button class="btn primary" data-a="pip-start">${info.todo ? 'Oefen ' + k + ' ' + (k === 1 ? 'woord' : 'woorden') : 'Herhaal ' + k + ' woorden'}</button>${info.nieuw.length ? `<button class="btn" data-a="pip-nieuw">${info.nieuw.length === 1 ? 'Oefen het nieuwe woord' : 'Oefen de ' + info.nieuw.length + ' nieuwe'}</button>` : ''}<button class="btn ghost" data-a="setup">Zelf kiezen</button></div>` : '<div class="row"><button class="btn" data-a="setup">Oefenen</button></div>'}${ctl}</div></section>`;
 }
 function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
     <div><p><b>Opfrissen na</b></p><p class="muted small">Een woord dat je kent, wordt oranje als je het zo lang niet hebt geoefend. Zo zie je wat je moet herhalen om alles groen te houden.</p></div>
     <div class="chips">${HERHAAL.map(([d, t]) => `<button class="chip" data-a="herhaal" data-v="${d}" aria-pressed="${SET.herhaal === d}">${t}</button>`).join('')}</div>
+    <div><p><b>Opbergen</b></p><p class="muted small">Woorden die je echt kent, kun je opbergen. Dan komen ze niet meer langs bij het oefenen. Pip stelt het na een ronde voor als je een woord zo vaak op rij wist.</p></div>
+    <div class="chips">${OPBERG_KEUZE.map(([d, t]) => `<button class="chip" data-a="opberg-set" data-v="${d}" aria-pressed="${SET.opberg === d}">${t}</button>`).join('')}</div>
+    <div><p><b>Opgeborgen woorden controleren</b></p><p class="muted small">Pip vraagt af en toe of je een paar opgeborgen woorden nog weet. Weet je er een niet, dan doet dat woord weer mee.</p></div>
+    <div class="chips">${CONTROLE_KEUZE.map(([d, t]) => `<button class="chip" data-a="controle-set" data-v="${d}" aria-pressed="${SET.controle === d}">${t}</button>`).join('')}</div>
     <div><p><b>Verjaardag</b></p><p class="muted small">Op deze dag viert Pip je verjaardag met een feesthoedje. Niet verplicht.</p></div>
     ${jarigKeuze()}
     <p class="muted small">App bijgewerkt op ${esc(fmtDate(BIJGEWERKT + 'T12:00:00'))}</p></section>`;
@@ -1134,9 +1177,9 @@ function listCard(l){
   if(!l.actief) tag = '<span class="tag t-nieuw">Doet niet mee</span>';
   else if(!l.words.length) tag = '<span class="tag t-nieuw">Leeg</span>';
   else if(lc.opfrissen) tag = `<span class="tag t-opfrissen">${lc.opfrissen} opfrissen</span>`;
-  else if(lc.gekend === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
+  else if(lc.gekend && klaar(lc) === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
   else if(lc.lastig) tag = `<span class="tag t-lastig">${lc.lastig} lastig</span>`;
-  const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && lc.gekend === l.words.length ? ' groen' : ''));
+  const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && klaar(lc) === l.words.length ? ' groen' : ''));
   return `<button class="card-btn${state}" data-a="open" data-drag="list" data-id="${esc(l.id)}"><div class="kaart-kop"><h3>${esc(l.name)}</h3>${tag}</div>
     ${bar(lc, l.words.length)}
     <span class="muted small">${plural(l.words.length,'woord','woorden')}${l.words.length ? ' · ' + dagenTekst(d) : ''}</span></button>`;
@@ -1200,8 +1243,9 @@ function viewHome(){
   }
   const info = pipInfo();
   h += pipCard(info);
-  h += `<section class="stats" aria-label="Voortgang van de lijsten die meedoen. Tik op een vak om de woorden te zien.">
-    ${ORDER.map(k => `<button class="stat" data-a="status" data-v="${k}" aria-label="${info.c[k]} ${ST[k]}: bekijk de woorden"><b>${info.c[k]}</b><span><i class="dot d-${k}"></i>${ST[k]}<i class="pijl" aria-hidden="true">›</i></span></button>`).join('')}
+  const tegels = info.c.opgeborgen ? [...ORDER, 'opgeborgen'] : ORDER;
+  h += `<section class="stats${info.c.opgeborgen ? ' zes' : ''}" aria-label="Voortgang van de lijsten die meedoen. Tik op een vak om de woorden te zien.">
+    ${tegels.map(k => `<button class="stat" data-a="status" data-v="${k}" aria-label="${info.c[k]} ${ST[k]}: bekijk de woorden"><b>${info.c[k]}</b><span><i class="dot d-${k}"></i>${ST[k]}<i class="pijl" aria-hidden="true">›</i></span></button>`).join('')}
   </section>`;
   if(S.orden) h += ordenHtml();
   else {
@@ -1210,7 +1254,7 @@ function viewHome(){
     h += lijstenHome() + `</section>`;
     if(lists.length > 1) h += `<p class="muted small">Tip: houd een lijst 1 seconde vast, dan kun je hem verslepen naar een andere plek of in een groep.</p>`;
   }
-  h += `<p class="muted small">Een woord staat op <b>Ken ik</b> als je het 3 keer achter elkaar wist. Heb je het ${SET.herhaal ? herhaalLabel(SET.herhaal) : 'heel lang'} niet geoefend, dan wordt het <b>Opfrissen</b>. Weet je het een keer niet, dan begint het opnieuw.</p>
+  h += `<p class="muted small">Een woord staat op <b>Ken ik</b> als je het 3 keer achter elkaar wist. Heb je het ${SET.herhaal ? herhaalLabel(SET.herhaal) : 'heel lang'} niet geoefend, dan wordt het <b>Opfrissen</b>. Weet je het een keer niet, dan begint het opnieuw. Een woord dat je echt kent, kun je <b>opbergen</b>: dan doet het niet meer mee bij het oefenen.</p>
     <p class="muted small">Oefen je elke dag minstens ${DAG_MIN} kaarten, dan groeit je reeks. Een dag overslaan mag één keer per 2 weken: dat is een rustdag.</p>`;
   return h + settingsPanel() + backupPanel(true);
 }
@@ -1240,16 +1284,18 @@ function viewList(){
     const fl = S.wordFilter;
     h += `<section style="display:flex;flex-direction:column;gap:12px"><div class="chips" role="group" aria-label="Woorden tonen">
       <button class="chip" data-a="wfilter" data-v="alle" aria-pressed="${fl==='alle'}">Alle <span class="n">${l.words.length}</span></button>
-      ${['opfrissen','lastig','bijna','nieuw','gekend'].map(k => `<button class="chip" data-a="wfilter" data-v="${k}" aria-pressed="${fl===k}"><i class="dot d-${k}"></i>${ST[k]} <span class="n">${c[k]}</span></button>`).join('')}
+      ${['opfrissen','lastig','bijna','nieuw','gekend', ...(c.opgeborgen ? ['opgeborgen'] : [])].map(k => `<button class="chip" data-a="wfilter" data-v="${k}" aria-pressed="${fl===k}"><i class="dot d-${k}"></i>${ST[k]} <span class="n">${c[k]}</span></button>`).join('')}
     </div>`;
     const ws = l.words.filter(w => fl === 'alle' || status(w) === fl);
     if(S.kies){
       for(const id of [...S.kies]) if(!l.words.some(w => w.id === id)) S.kies.delete(id);
       const n = S.kies.size, alle = ws.length && ws.every(w => S.kies.has(w.id));
-      h += `<div class="kiesbalk"><div class="row between"><b>${n ? plural(n, 'woord', 'woorden') + ' gekozen' : 'Tik op de woorden die je wilt verplaatsen of kopiëren'}</b>
+      const gekozen = l.words.filter(w => S.kies.has(w.id)), opg = gekozen.filter(w => w.op).length;
+      h += `<div class="kiesbalk"><div class="row between"><b>${n ? plural(n, 'woord', 'woorden') + ' gekozen' : 'Tik op de woorden die je wilt ' + (S.lists.size > 1 ? 'verplaatsen, kopiëren of opbergen' : 'opbergen')}</b>
         <div class="row" style="gap:4px"><button class="btn ghost sm" data-a="kies-alle">${alle ? 'Niets kiezen' : 'Alles kiezen'}</button><button class="btn ghost sm" data-a="kies-stop">Annuleren</button></div></div>
-        ${S.lists.size > 1 ? `<div class="row">${naarKeuze(l, 'kies-naar')}<button class="btn" data-a="kies-cp"${n ? '' : ' disabled'}>Kopiëren</button><button class="btn primary" data-a="kies-mv"${n ? '' : ' disabled'}>Verplaatsen</button></div>` : '<p class="muted small">Maak eerst nog een lijst, dan kun je woorden daarheen zetten.</p>'}</div>`;
-    } else if(l.words.length > 1 && S.lists.size > 1 && !S.editWord){
+        ${S.lists.size > 1 ? `<div class="row">${naarKeuze(l, 'kies-naar')}<button class="btn" data-a="kies-cp"${n ? '' : ' disabled'}>Kopiëren</button><button class="btn primary" data-a="kies-mv"${n ? '' : ' disabled'}>Verplaatsen</button></div>` : ''}
+        <div class="row">${opg && opg === n ? `<button class="btn" data-a="kies-terug">Weer laten meedoen</button>` : `<button class="btn" data-a="kies-op"${n ? '' : ' disabled'}>Opbergen</button>`}<span class="muted small">Opgeborgen woorden komen niet meer langs bij het oefenen.</span></div></div>`;
+    } else if(l.words.length > 1 && !S.editWord){
       h += `<div class="row" style="justify-content:flex-end;margin-top:-4px"><button class="btn ghost sm" data-a="kies-start">Selecteren</button></div>`;
     }
     if(!ws.length) h += `<p class="muted">Geen woorden met deze status.</p>`;
@@ -1302,7 +1348,7 @@ function wordRow(w){
       ${S.lists.size > 1 ? `<div class="naar"><h3 style="font-size:1.05rem">Op een andere lijst zetten</h3>
         <div class="row">${naarKeuze(S.lists.get(S.listId), 'naar-' + id)}<button type="button" class="btn" data-a="woord-cp" data-id="${id}">Kopiëren</button><button type="button" class="btn" data-a="woord-mv" data-id="${id}">Verplaatsen</button></div>
         <p class="muted small">Kopiëren zet het woord er ook bij; het blijft hier staan. Verplaatsen haalt het hier weg.</p></div>` : ''}
-      <div class="row" style="width:100%;justify-content:flex-end"><span class="muted small" style="margin-right:auto">Wijzigingen worden vanzelf bewaard.</span><button type="button" class="btn primary" data-a="edit-done">Klaar</button></div>
+      <div class="row" style="width:100%;justify-content:flex-end"><span class="muted small" style="margin-right:auto">Wijzigingen worden vanzelf bewaard.</span>${w.op ? `<button type="button" class="btn" data-a="woord-terug" data-id="${id}">Weer laten meedoen</button>` : `<button type="button" class="btn" data-a="woord-op" data-id="${id}">Opbergen</button>`}<button type="button" class="btn primary" data-a="edit-done">Klaar</button></div>
     </div>`;
   }
   if(S.confirm === 'word:' + w.id){
@@ -1328,6 +1374,7 @@ function pool(){
     const l = S.lists.get(id); if(!l) continue;
     for(const w of l.words){
       const s = status(w);
+      if(s === 'opgeborgen') continue;
       if(S.setup.filter === 'niet' && s === 'gekend') continue;
       if(S.setup.filter === 'lastig' && s !== 'lastig') continue;
       if(S.setup.filter === 'nieuw' && s !== 'nieuw') continue;
@@ -1392,7 +1439,8 @@ const STATUS_UITLEG = {
   lastig:'Woorden die je de laatste keer niet wist.',
   bijna:'Woorden die je al een of twee keer achter elkaar wist. Nog even volhouden, dan worden ze groen.',
   opfrissen:'Woorden die je kende, maar al een tijd niet hebt geoefend.',
-  gekend:'Woorden die je 3 keer achter elkaar wist.'
+  gekend:'Woorden die je 3 keer achter elkaar wist.',
+  opgeborgen:'Woorden die je zo goed kent dat ze niet meer meedoen bij het oefenen.'
 };
 function statusWoorden(k){ return activeLists().map(l => ({l, ws:l.words.filter(w => status(w) === k)})).filter(x => x.ws.length); }
 function viewStatus(){
@@ -1401,6 +1449,7 @@ function viewStatus(){
     <header><p class="eyebrow">Overzicht</p><h1 class="row" style="gap:10px"><i class="dot d-${k}" style="width:16px;height:16px"></i>${ST[k]} <span class="muted" style="font-size:.7em">${n}</span></h1>
     <p class="muted">${STATUS_UITLEG[k]} Uit de lijsten die meedoen.</p></header>`;
   if(!n) return h + `<section class="panel"><p>${k === 'lastig' || k === 'opfrissen' ? 'Geen woorden hier. Mooi zo!' : 'Er zijn nu geen woorden met deze status.'}</p></section>`;
+  if(k === 'opgeborgen') return h + opgeborgenHtml(groepen_, n);
   h += `<div class="row"><button class="btn primary big" data-a="status-start" data-v="alle">Oefen ${n === 1 ? 'dit woord' : 'deze ' + n + ' woorden'}</button>${n > 20 ? '<button class="btn big" data-a="status-start" data-v="20">Oefen er 20</button>' : ''}</div>`;
   for(const {l, ws} of groepen_){
     h += `<section style="display:flex;flex-direction:column;gap:8px"><div class="row between"><h2 style="font-size:1.15rem">${esc(l.name)}</h2><span class="muted small">${plural(ws.length, 'woord', 'woorden')}</span></div><div class="words">` +
@@ -1408,6 +1457,20 @@ function viewStatus(){
         const mk = mijnLink(w);
         const gebaar = mk ? ext(mk.url, 'btn sm', '▶ Gebaar', ` aria-label="Bekijk het gebaar voor ${esc(w.w)}"`) : ext(zoekUrl(w.w), 'btn sm dashed', 'Zoek gebaar', zoekAttr(l.id, w.id));
         return `<div class="word"><div class="txt"><b>${esc(w.w)}</b>${w.g ? `<p>${esc(w.g)}</p>` : ''}</div>${gebaar}</div>`;
+      }).join('') + `</div></section>`;
+  }
+  return h;
+}
+// Opgeborgen woorden: per lijst, met een knop om ze weer te laten meedoen.
+function opgeborgenHtml(groepen_, n){
+  let h = `<div class="row"><button class="btn primary big" data-a="controle">Controleer er ${Math.min(CONTROLE_N, n)}</button></div>
+    <p class="muted small">Bij het controleren: weet je een woord niet meer, dan doet het vanzelf weer mee.</p>`;
+  for(const {l, ws} of groepen_){
+    h += `<section style="display:flex;flex-direction:column;gap:8px"><div class="row between"><h2 style="font-size:1.15rem">${esc(l.name)}</h2>${ws.length > 1 ? `<button class="btn ghost sm" data-a="terug-lijst" data-id="${esc(l.id)}">Alle ${ws.length} weer laten meedoen</button>` : ''}</div><div class="words">` +
+      ws.map(w => {
+        const mk = mijnLink(w);
+        const gebaar = mk ? ext(mk.url, 'btn sm', '▶ Gebaar', ` aria-label="Bekijk het gebaar voor ${esc(w.w)}"`) : ext(zoekUrl(w.w), 'btn sm dashed', 'Zoek gebaar', zoekAttr(l.id, w.id));
+        return `<div class="word"><div class="txt"><b>${esc(w.w)}</b>${w.g ? `<p>${esc(w.g)}</p>` : ''}</div>${gebaar}<button class="btn ghost sm" data-a="terug" data-l="${esc(l.id)}" data-id="${esc(w.id)}">Weer laten meedoen</button></div>`;
       }).join('') + `</div></section>`;
   }
   return h;
@@ -1445,6 +1508,14 @@ function viewQuiz(){
     <div class="answer"><button class="btn no" data-a="no">Weet ik niet</button><button class="btn yes" data-a="yes">Weet ik</button></div>
     <p class="keys">Toetsen: <kbd>←</kbd> weet ik niet · <kbd>→</kbd> weet ik${w.g ? ' · <kbd>spatie</kbd> toon mijn uitleg' : ''}</p></div>`;
 }
+// Woorden uit deze ronde die ze al SET.opberg keer op rij wist: die mag Pip voorstellen om op te bergen.
+function opbergVoorstel(q){
+  if(!SET.opberg || OPB.gevraagd === dkey(nu().getTime())) return null;
+  const t = nu().getTime();
+  const items = uniek((q.items || []).filter(it => { const w = findWord(it); return w && !w.op && w.reeks >= SET.opberg && !(w.nv > t); }))
+    .sort((a, b) => findWord(b).reeks - findWord(a).reeks).slice(0, OPBERG_MAX);
+  return items.length ? {items, uit:new Set()} : null;
+}
 function viewDone(){
   const q = S.quiz;
   const missed = [...q.missed.values()].filter(x => findWord(x.it));
@@ -1455,6 +1526,11 @@ function viewDone(){
   else if(ratio >= 0.8){ pm = 'super'; pt = dagPick(['Geweldig! ' + q.firstTry + ' van de ' + q.total + ' in één keer goed.', 'Wauw, wat ging dat goed!']); }
   else if(ratio >= 0.5){ pt = 'Goed gedaan! De lastige woorden oefenen we gewoon nog een keer.'; }
   else { pt = 'Knap dat je doorzet! Met elke ronde wordt het makkelijker.'; }
+  if(q.controle && finished){
+    const wist = q.total - q.terug;
+    if(!q.terug){ pm = 'super'; pt = 'Je wist ze allemaal nog! Ze blijven lekker opgeborgen.'; }
+    else pt = 'Je wist er ' + wist + ' van de ' + q.total + ' nog. ' + (q.terug === 1 ? 'Eén woord doet weer mee, dat' : q.terug + ' woorden doen weer mee, die') + ' oefenen we gewoon weer.';
+  }
   if(q.streakNu){
     if(q.recordWeer){ pm = 'super'; pt = 'Nieuw record: ' + q.recordWeer + ' dagen op rij! Je hebt je oude record verbroken. Wat knap!'; }
     else if(q.mijlpaal === q.streakNu){ pm = 'super'; pt = q.streakNu + ' dagen op rij! Dat is een mijlpaal. Ik ben zo trots op je!'; }
@@ -1476,9 +1552,24 @@ function viewDone(){
   if(q.bk && q.bk.soort === 'klaar') bk = `<p class="bubble">Gelukt, dank je wel!${q.bk.tip ? ' Bewaar het bestand op een veilige plek buiten dit apparaat, bijvoorbeeld in je cloudopslag.' : ''}</p>`;
   else if(q.bk && q.bk.soort === 'later') bk = `<p class="bubble">Goed, dan vraag ik het over een paar dagen nog eens.</p>`;
   else if(q.bk) bk = `<p class="bubble">${esc(backupVraagTekst(q.bk))}</p><div class="row"><button class="btn primary" data-a="pip-backup">Back-up maken</button><button class="btn ghost" data-a="backup-later">Later</button></div>`;
-  const doos = !!(q.bk && q.bk.soort !== 'later');
+  // Eén keer per ronde bepalen of Pip voorstelt om woorden op te bergen (niet als er al iets anders gevraagd wordt).
+  if(q.opb === undefined){
+    q.opb = (finished && !q.controle && !q.bk && !q.recordWeer && !q.mijlpaal && !q.kaarten) ? opbergVoorstel(q) : null;
+    if(q.opb){ OPB.gevraagd = dkey(nu().getTime()); saveOpb(); }
+  }
+  let ob = '';
+  if(q.opb && q.opb.klaar) ob = `<p class="bubble">Opgeborgen! Je vindt ${q.opb.klaar === 1 ? 'het' : 'ze'} op het beginscherm bij Opgeborgen.</p>`;
+  else if(q.opb && q.opb.nee) ob = `<p class="bubble">Goed, dan oefenen we ze gewoon verder.</p>`;
+  else if(q.opb){
+    const ws = q.opb.items.map(it => findWord(it)).filter(Boolean), aan = ws.filter(w => !q.opb.uit.has(w.id)).length;
+    ob = `<p class="bubble">${ws.length === 1 ? 'Dit woord wist je al ' + SET.opberg + ' keer op rij. Zullen we het opbergen?' : 'Deze ' + ws.length + ' woorden wist je al ' + SET.opberg + ' keer op rij. Zullen we ze opbergen?'} Dan komen ze niet meer langs bij het oefenen.</p>
+      ${ws.length > 1 ? '<p class="muted small" style="margin:0">Vink uit wat je toch wilt blijven oefenen.</p>' : ''}
+      <div class="words opberg">${ws.map(w => { const a = !q.opb.uit.has(w.id); return `<button type="button" class="word kiesbaar" data-a="opb-w" data-id="${esc(w.id)}" aria-pressed="${a}"><span class="vink" aria-hidden="true">${a ? '✓' : ''}</span><span class="txt"><b>${esc(w.w)}</b></span></button>`; }).join('')}</div>
+      <div class="row"><button class="btn primary" data-a="opb-ja"${aan ? '' : ' disabled'}>${aan === ws.length && ws.length > 1 ? 'Alle ' + aan + ' opbergen' : aan === 1 ? '1 woord opbergen' : aan + ' woorden opbergen'}</button><button class="btn ghost" data-a="opb-nee">Nu niet</button></div>`;
+  }
+  const doos = !!(q.bk && q.bk.soort !== 'later') || !!(q.opb && !q.opb.nee);
   let h = `<header><p class="eyebrow">${finished ? 'Ronde klaar' : 'Gestopt'}</p></header>
-    <section class="pip-card"><div class="pip-fig">${pipSvg(pm, doos)}</div><div class="pip-talk"><p class="bubble big">${esc(pt)}</p>${streakHtml()}${bk}</div></section>`;
+    <section class="pip-card"><div class="pip-fig">${pipSvg(pm, doos)}</div><div class="pip-talk"><p class="bubble big">${esc(pt)}</p>${streakHtml()}${bk}${ob}</div></section>`;
   h += `<section class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     <div class="stat"><b>${q.firstTry}</b><span>in één keer goed</span></div>
     <div class="stat"><b>${missed.length}</b><span>moest je herhalen</span></div>
@@ -1495,9 +1586,9 @@ function viewDone(){
 
 /* ---------- acties ---------- */
 function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function startQuiz(items){
+function startQuiz(items, controle){
   items = uniek(items);
-  S.quiz = {queue:shuffle(items.slice()), total:items.length, done:0, firstTry:0, missed:new Map(), revealed:false};
+  S.quiz = {queue:shuffle(items.slice()), items:items.slice(), total:items.length, done:0, firstTry:0, missed:new Map(), revealed:false, controle:!!controle, terug:0};
   S.view = 'quiz'; window.scrollTo(0,0); render();
 }
 function answer(known){
@@ -1508,7 +1599,9 @@ function answer(known){
   if(!w){ render(); return; }
   // Het antwoord telt voor het woord in alle lijsten waarin het staat, zodat die niet uit elkaar lopen.
   const tijd = nu().toISOString(), nogVoor = nogUitpakken();
-  for(const x of zelfdeWoorden(w)){ if(known){ x.goed++; x.reeks++; } else { x.fout++; x.reeks = 0; } x.laatst = tijd; }
+  // Een opgeborgen woord dat ze niet meer weet, doet weer mee.
+  if(!known && w.op) q.terug++;
+  for(const x of zelfdeWoorden(w)){ if(known){ x.goed++; x.reeks++; } else { x.fout++; x.reeks = 0; x.op = 0; } x.laatst = tijd; }
   save();
   // Net het laatste nieuwe woord gekend: vandaag is de uitpakdag (Pip draagt de strik).
   if(nogVoor && !nogUitpakken()){ UITGEPAKT = dkey(nu().getTime()); saveUitgepakt(); }
@@ -1558,7 +1651,7 @@ function zetWoorden(van, ids, naarId, verplaats){
       if(!daar.mijn && daar.links[0]) daar.mijn = daar.links[0].id;
       if(!daar.g && w.g) daar.g = w.g;
       // Verplaatsen: de voortgang van het woord dat het meest geoefend is, blijft.
-      if(verplaats && w.goed + w.fout > daar.goed + daar.fout){ daar.goed = w.goed; daar.fout = w.fout; daar.reeks = w.reeks; daar.laatst = w.laatst; }
+      if(verplaats && w.goed + w.fout > daar.goed + daar.fout){ daar.goed = w.goed; daar.fout = w.fout; daar.reeks = w.reeks; daar.laatst = w.laatst; daar.op = w.op; daar.nv = w.nv; }
       samen++;
     } else {
       const kopie = normWord(JSON.parse(JSON.stringify(w)));
@@ -1653,6 +1746,44 @@ $app.addEventListener('click', e => {
       if(items.length){ startQuiz(v === '20' ? items.slice(0, 20) : items); return; } break;
     }
     case 'pip-nieuw': { const items = pipInfo().nieuw; if(items.length){ S.msg = null; startQuiz(items); return; } break; }
+    case 'controle': {
+      const items = controleWoorden(false);
+      if(items.length){ OPB.gecontroleerd = dkey(nu().getTime()); saveOpb(); S.msg = null; startQuiz(items, true); return; } break;
+    }
+    case 'controle-later': OPB.gecontroleerd = dkey(nu().getTime()); saveOpb(); break;
+    case 'opberg-set': SET.opberg = +v; saveSettings(); break;
+    case 'controle-set': SET.controle = +v; saveSettings(); break;
+    case 'opb-w': { const o = S.quiz && S.quiz.opb; if(o && o.items){ o.uit.has(id) ? o.uit.delete(id) : o.uit.add(id); } break; }
+    case 'opb-ja': case 'opb-nee': {
+      const o = S.quiz && S.quiz.opb; if(!o || !o.items) break;
+      if(a === 'opb-nee'){ S.quiz.opb = {nee:true}; break; }
+      // Aangevinkt: opbergen. Uitgevinkt: Pip vraagt er een maand niet meer naar.
+      let n = 0; const nv = nu().getTime() + NIET_VRAGEN * DAY;
+      for(const it of o.items){
+        const w = findWord(it); if(!w) continue;
+        if(o.uit.has(w.id)){ for(const x of zelfdeWoorden(w)) x.nv = nv; }
+        else { zetOpgeborgen(w, true); n++; }
+      }
+      save(); S.quiz.opb = n ? {klaar:n} : {nee:true}; break;
+    }
+    case 'kies-op': case 'kies-terug': if(S.kies && l){
+      const ws = l.words.filter(w => S.kies.has(w.id)); if(!ws.length) break;
+      for(const w of ws) zetOpgeborgen(w, a === 'kies-op');
+      save(); S.kies = null;
+      toast(a === 'kies-op' ? (ws.length === 1 ? '"' + ws[0].w + '" is opgeborgen.' : plural(ws.length, 'woord', 'woorden') + ' opgeborgen.') : (ws.length === 1 ? '"' + ws[0].w + '" doet weer mee.' : plural(ws.length, 'woord doet', 'woorden doen') + ' weer mee.'));
+    } break;
+    case 'woord-op': case 'woord-terug': {
+      const w = l && l.words.find(x => x.id === id); if(!w) break;
+      if(!saveWordFields(id)) return;
+      zetOpgeborgen(w, a === 'woord-op'); save(); S.editWord = null; setPending(null);
+      toast('"' + w.w + '" ' + (a === 'woord-op' ? 'is opgeborgen. Het komt niet meer langs bij het oefenen.' : 'doet weer mee.')); break;
+    }
+    case 'terug': { const w = findWord({l:b.dataset.l, w:id}); if(w){ zetOpgeborgen(w, false); save(); toast('"' + w.w + '" doet weer mee.'); } break; }
+    case 'terug-lijst': {
+      const lijst = S.lists.get(id); if(!lijst) break;
+      const ws = lijst.words.filter(w => w.op); for(const w of ws) zetOpgeborgen(w, false);
+      save(); toast(plural(ws.length, 'woord doet', 'woorden doen') + ' weer mee.'); break;
+    }
     case 'pip-start': { const items = pipRonde(pipInfo()); if(items.length){ S.msg = null; startQuiz(items); return; } break; }
     case 'home': S.view = 'home'; S.confirm = null; S.editWord = null; S.rename = false; S.newList = false; S.quiz = null; window.scrollTo(0,0); break;
     case 'newlist': S.newList = true; render({focus:'nl-name'}); return;

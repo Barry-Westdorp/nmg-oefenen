@@ -63,6 +63,7 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 | `nmg-oefenen-backup-pip` | wanneer Pip om een back-up vroeg, "Later", aantal tips |
 | `nmg-oefenen-uitgepakt` | dag waarop ze haar laatste nieuwe woord kende (strik op Pips hoofd), niet in de back-up |
 | `nmg-oefenen-koppel` | woord waarvoor een gebaarlink wordt gezocht (30 min geldig) |
+| `nmg-oefenen-opbergen` | `{gevraagd, gecontroleerd}`: dag van Pips laatste opbergvoorstel en laatste controle, niet in de back-up |
 
 Gegevens horen bij het webadres. **Een nieuw adres betekent een lege app**: gebruikers moeten dan een back-up maken en terugzetten. Zie "Hosting" hieronder.
 
@@ -71,7 +72,7 @@ Gegevens horen bij het webadres. **Een nieuw adres betekent een lege app**: gebr
 Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 
 - **Constanten en model** (bovenin): `normList`, `normWord` (`goed`, `fout`, `reeks`, `laatst`, `links`, `mijn`, `t` = tijdstip van toevoegen), `normGroep`. Oudere woorden zonder `t`: `toegevoegd(w)` haalt het tijdstip uit het begin van de id (`mkId()` = base36-timestamp + willekeur).
-- **Status van een woord** (`status(w)`): nieuw (nooit geoefend), lastig (laatste keer fout), bijna (1-2 keer achter elkaar goed), gekend (3 keer), opfrissen (gekend maar `SET.herhaal` dagen niet geoefend).
+- **Status van een woord** (`status(w)`): opgeborgen (`w.op`, gaat voor alles), nieuw (nooit geoefend), lastig (laatste keer fout), bijna (1-2 keer achter elkaar goed), gekend (3 keer), opfrissen (gekend maar `SET.herhaal` dagen niet geoefend).
 - **Opslag**: `LEZERS` + `ververs()`, zie "Meerdere vensters".
 - **Back-up en herstelpunten**: `snapshot()`, `makeBackup()` (deelblad op iPad, anders download; geeft true/false terug), `zetTerug`, `maakHerstelpunt` (voor elke grote wijziging), `dagelijksHerstelpunt`.
 - **Weergave**: `render()` vervangt steeds de hele `#app` (innerHTML) en houdt invoervelden en focus vast. `view()` kiest het scherm op basis van `S.view`.
@@ -81,6 +82,11 @@ Secties zijn gemarkeerd met `/* ---------- naam ---------- */`:
 
 ## Oefenen
 
+- **Opbergen**: een woord met `w.op` (tijdstip) doet niet mee bij het oefenen: niet in `pipRonde`, `pool()` of de gewone tegels. `w.nv`: tot dan stelt Pip opbergen niet voor. Opbergen en terugzetten gaan via `zetOpgeborgen()` en gelden voor alle exemplaren van het woord. `klaar(c)` = gekend + opgeborgen, voor "alles groen".
+  - Pip stelt het voor op het eindscherm (`opbergVoorstel`, `q.opb`): woorden uit de ronde met `reeks >= SET.opberg` (5/10/20, 0 = nooit), hooguit 20, één keer per dag, alles aangevinkt. Uitgevinkt = 30 dagen niet vragen. Back-upvraag, record, mijlpaal en 100 kaarten gaan voor.
+  - Met de hand: Selecteren in een lijst (ook met maar één lijst) of Opbergen in het wijzigpaneel.
+  - Tegel "Opgeborgen" (alleen als er zijn) opent het overzicht (`opgeborgenHtml`) met "Weer laten meedoen" en "Controleer er 10".
+  - Controle (`controleWoorden`, `SET.controle` 30/90/0 dagen): Pip zet een regel onder de knoppen. Een controleronde (`q.controle`) kiest de opgeborgen woorden die het langst wachten; een woord dat ze niet weet, doet weer mee (`answer` zet `op` op 0).
 - **Pips ronde** (`pipRonde`): maximaal 20 woorden uit de actieve lijsten, op volgorde van belang: opfrissen, lastig, bijna, nieuw. "Ken ik" doet niet mee. Kent ze alles, dan 10 willekeurige als herhaling.
 - **Zelf kiezen** (`viewSetup` + `pool()`): lijsten (ook per groep), filter (alles, nog niet gekend, lastig, nieuw, laatst toegevoegd) en een aantal, met een eigen invulvak. Het eigen aantal werkt de teller bij zonder `render()`, anders sluit het toetsenbord en mist de tik op Start. Bij een aantal kiest Start eerst de woorden die het langst wachten (`langstGewacht`: nooit geoefend, dan oudste oefendag, binnen een dag willekeurig), zodat een woord niet in elke ronde van dezelfde dag terugkomt. "Laatst toegevoegd" houdt zijn eigen volgorde.
 - **Tegels op het beginscherm** zijn klikbaar en tonen de woorden per status, met "Oefen deze N".
