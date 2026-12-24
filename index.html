@@ -74,7 +74,7 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .stat b{display:block; font-family:var(--f-display); font-size:1.6rem; font-variant-numeric:tabular-nums; line-height:1.1}
 .stat span{font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:6px}
 .dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex:none}
-.d-gekend{background:var(--good)} .d-opfrissen{background:var(--fris)} .d-bijna{background:var(--bijna)} .d-lastig{background:var(--bad)} .d-nieuw{background:var(--new)} .d-opgeborgen{background:var(--accent)}
+.d-gekend{background:var(--st-gekend)} .d-opfrissen{background:var(--st-opfrissen)} .d-bijna{background:var(--st-bijna)} .d-lastig{background:var(--st-lastig)} .d-nieuw{background:var(--st-nieuw)} .d-opgeborgen{background:var(--st-opgeborgen)}
 
 .lists{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px}
 .card-btn{font:inherit; color:inherit; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:10px; min-width:0}
@@ -83,7 +83,7 @@ button.stat:focus-visible{outline:3px solid var(--hand); outline-offset:2px}
 .bar{display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--surface-2)}
 .bar i{display:block; height:100%}
 .bar i + i{border-left:2px solid var(--surface)}  /* naadje: zo zie je losse vlakjes, ook als twee kleuren naast elkaar staan */
-.bar .s-gekend{background:var(--good)} .bar .s-opfrissen{background:var(--fris)} .bar .s-bijna{background:var(--bijna)} .bar .s-lastig{background:var(--bad)} .bar .s-nieuw{background:var(--new)} .bar .s-opgeborgen{background:var(--accent)}
+.bar .s-gekend{background:var(--st-gekend)} .bar .s-opfrissen{background:var(--st-opfrissen)} .bar .s-bijna{background:var(--st-bijna)} .bar .s-lastig{background:var(--st-lastig)} .bar .s-nieuw{background:var(--st-nieuw)} .bar .s-opgeborgen{background:var(--st-opgeborgen)}
 
 .empty{text-align:center; padding:40px 18px; align-items:center}
 .empty .mark{width:64px; height:64px; border-radius:18px}
@@ -110,7 +110,7 @@ textarea{min-height:150px; resize:vertical}
 .word .txt p{color:var(--muted); font-size:.9rem; overflow-wrap:anywhere}
 .score{font-size:.85rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap}
 .tag{font-size:.8rem; font-weight:800; border-radius:99px; padding:3px 10px; white-space:nowrap}
-.t-gekend{background:var(--good-soft); color:var(--good)} .t-opfrissen{background:var(--fris-soft); color:var(--fris)} .t-bijna{background:var(--bijna-soft); color:var(--bijna-ink)} .t-lastig{background:var(--bad-soft); color:var(--bad)} .t-nieuw{background:var(--surface-2); color:var(--muted)} .t-opgeborgen{background:var(--accent-soft); color:var(--accent)}
+.t-gekend{background:var(--st-gekend-soft); color:var(--st-gekend-ink)} .t-opfrissen{background:var(--st-opfrissen-soft); color:var(--st-opfrissen-ink)} .t-bijna{background:var(--st-bijna-soft); color:var(--st-bijna-ink)} .t-lastig{background:var(--st-lastig-soft); color:var(--st-lastig-ink)} .t-nieuw{background:var(--st-nieuw-soft); color:var(--st-nieuw-ink)} .t-opgeborgen{background:var(--st-opgeborgen-soft); color:var(--st-opgeborgen-ink)}
 .word.editing{background:var(--surface-2)}
 
 .confirm{background:var(--bad-soft); border-radius:12px; padding:12px 14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
@@ -186,8 +186,8 @@ a.alt{color:var(--accent); font-weight:700}
 @media (max-width:560px){ .pip-card{flex-direction:column; text-align:left; align-items:stretch} .pip-fig{align-self:center} .bubble::before{display:none} }
 
 /* Lijstkaarten: kleur laat zien wat aandacht nodig heeft */
-.card-btn.fris{border-color:var(--fris); background:linear-gradient(var(--fris-soft), var(--surface) 60%)}
-.card-btn.groen{border-color:var(--good)}
+.card-btn.fris{border-color:var(--st-opfrissen); background:linear-gradient(var(--st-opfrissen-soft), var(--surface) 60%)}
+.card-btn.groen{border-color:var(--st-gekend)}
 .card-btn.paused{opacity:.6; border-style:dashed}
 .card-btn .tag{flex:none}
 .kaart-kop{display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0}   /* label altijd onder de naam, op elke kaart gelijk */
@@ -331,6 +331,16 @@ button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
 .words.opberg{max-height:320px; overflow-y:auto}
 .word-knoppen{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end}
 .word-knoppen .btn{padding:0 10px}
+/* ---------- Eigen kleuren per stand ---------- */
+.kleur-rij{display:flex; flex-direction:column; gap:8px; padding:10px; margin:0 -10px; border-radius:12px; transition:background .6s ease}
+.kleur-rij.focus{background:var(--accent-soft)}
+.kleur-naam{display:flex; align-items:center; gap:8px; font-weight:700}
+.kleuren{display:flex; flex-wrap:wrap; gap:8px}
+.kleur{width:34px; height:34px; border-radius:50%; border:2px solid var(--surface); box-shadow:0 0 0 1px var(--line); background:var(--sw); cursor:pointer; padding:0; display:grid; place-items:center; color:#fff; font-weight:800; font-size:1rem}
+.kleur[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+@media (prefers-color-scheme: dark){ .kleur{background:var(--sw-d); color:#13122A} }
+.kleur-voorbeeld{display:flex; flex-wrap:wrap; gap:6px}
+@media (max-width:560px){ .kleuren{gap:6px} .kleur{width:30px; height:30px; font-size:.9rem} }
 </style>
 </head>
 <body>
@@ -353,12 +363,44 @@ const ST = {gekend:'Ken ik', opfrissen:'Opfrissen', bijna:'Bijna', lastig:'Lasti
 const ORDER = ['gekend','opfrissen','bijna','lastig','nieuw'];
 const HERHAAL = [[7,'1 week'],[14,'2 weken'],[30,'1 maand'],[90,'3 maanden'],[0,'Nooit']];
 const DAY = 86400000;
-const SET = {herhaal:14, jarig:'', backup:14, opberg:10, controle:30};   // jarig: 'mm-dd' of leeg; backup: om de hoeveel dagen Pip aan een back-up herinnert (0 = nooit)
+const SET = {herhaal:14, jarig:'', backup:14, opberg:10, controle:30, kleuren:{}};   // jarig: 'mm-dd' of leeg; backup: om de hoeveel dagen Pip aan een back-up herinnert (0 = nooit)
 // Opbergen: woorden die ze echt kent, doen niet meer mee bij het oefenen (w.op = tijdstip van opbergen).
 // opberg: na hoeveel keer op rij goed Pip voorstelt om op te bergen (0 = nooit); controle: om de hoeveel dagen Pip opgeborgen woorden controleert (0 = nooit).
 const OPBERG_KEUZE = [[10,'10 keer goed'],[20,'20 keer goed'],[30,'30 keer goed'],[0,'Nooit']];
 const CONTROLE_KEUZE = [[30,'Elke maand'],[90,'Elke 3 maanden'],[0,'Nooit']];
 const OPBERG_MAX = 20, CONTROLE_N = 10, NIET_VRAGEN = 30;   // hooguit 20 voorstellen; 10 per controle; uitgevinkt: 30 dagen niet vragen
+// Kleuren die ze per stand kan kiezen: [naam, licht: kleur, zacht, tekst], [donker: kleur, zacht, tekst]. De naam wordt ook in zinnen gebruikt ("Alles is groen").
+const KLEUREN = [
+  ['groen', ['#18925F','#DDF3E8','#18925F'], ['#45C98F','#173A2C','#45C98F']],
+  ['lichtgroen', ['#5E9C1A','#E9F4D8','#4A7D12'], ['#9BD45A','#26351A','#9BD45A']],
+  ['turquoise', ['#0E8A8A','#D5F1F0','#0B7171'], ['#3CC7C2','#123838','#3CC7C2']],
+  ['blauw', ['#2D7FD3','#DCEBFA','#1F6BB8'], ['#5AA8F0','#17304A','#7DBBF5']],
+  ['donkerblauw', ['#23408E','#DDE4F6','#23408E'], ['#7E9BEB','#1C2546','#9DB3F0']],
+  ['paars', ['#4A3ECF','#E6E3FB','#4A3ECF'], ['#8C82FF','#2C2858','#A39BFF']],
+  ['lila', ['#9B59D0','#F0E2FA','#7E3CB5'], ['#C48CF2','#34213F','#D2A6F5']],
+  ['roze', ['#D23C8C','#FBE0EE','#B02A72'], ['#F27DB8','#40202F','#F59AC8']],
+  ['rood', ['#CF3F58','#FBE1E6','#CF3F58'], ['#FF7088','#40202A','#FF7088']],
+  ['oranje', ['#E0701F','#FDE6D3','#E0701F'], ['#FF9F5C','#3F2A1A','#FF9F5C']],
+  ['geel', ['#E0B000','#FBF0CF','#8A6400'], ['#F0C040','#3A3014','#F0C040']],
+  ['bruin', ['#8B5A2B','#F1E4D6','#7A4D22'], ['#D29A62','#3A2A1C','#D29A62']],
+  ['grijs', ['#B9BBD0','#ECEDF7','#61627E'], ['#55577A','#26263F','#A3A4C0']],
+  ['blauwgrijs', ['#5A6B82','#E3E8EF','#4A5A70'], ['#9AAAC0','#252C38','#AAB8CC']],
+  ['donkergrijs', ['#3A3A48','#E4E4EA','#3A3A48'], ['#C9C9D6','#2A2A36','#D4D4E0']]
+];
+const STANDEN = ['gekend','opfrissen','bijna','lastig','nieuw','opgeborgen'];
+const STANDAARD_KLEUR = {gekend:'groen', opfrissen:'oranje', bijna:'blauw', lastig:'rood', nieuw:'grijs', opgeborgen:'paars'};
+const kleurVan = k => KLEUREN.find(x => x[0] === ((SET.kleuren || {})[k] || STANDAARD_KLEUR[k])) || KLEUREN.find(x => x[0] === STANDAARD_KLEUR[k]);
+const kleurNaam = k => kleurVan(k)[0];
+// In HTML: de kleurnaam in een span, zodat hij meteen meeverandert als ze een andere kleur kiest.
+const kn = k => `<span data-kn="${k}">${kleurNaam(k)}</span>`;
+const geldigeKleuren = o => { const r = {}; if(o && typeof o === 'object') for(const k of STANDEN) if(KLEUREN.some(x => x[0] === o[k]) && o[k] !== STANDAARD_KLEUR[k]) r[k] = o[k]; return r; };
+// Zet de gekozen kleuren als CSS-variabelen (--st-gekend, --st-gekend-soft, --st-gekend-ink, enz.), licht en donker.
+function pasKleurenToe(){
+  let el = document.getElementById('st-kleuren');
+  if(!el){ el = document.createElement('style'); el.id = 'st-kleuren'; document.head.appendChild(el); }
+  const set = i => STANDEN.map(k => { const c = kleurVan(k)[i]; return `--st-${k}:${c[0]};--st-${k}-soft:${c[1]};--st-${k}-ink:${c[2]};`; }).join('');
+  el.textContent = `:root{${set(1)}} @media (prefers-color-scheme: dark){ :root{${set(2)}} }`;
+}
 const LS_OPB = 'nmg-oefenen-opbergen';   // {gevraagd:'jjjj-mm-dd', gecontroleerd:'jjjj-mm-dd'}, niet in de back-up
 let OPB = {};
 const BACKUP_KEUZE = [[7,'Elke week'],[14,'Elke 2 weken'],[30,'Elke maand'],[0,'Nooit']];
@@ -581,7 +623,8 @@ const gezien = {};
 const LEZERS = {
   [LS]: raw => { const m = new Map(); if(raw) for(const l of JSON.parse(raw)) if(l && l.id) m.set(String(l.id), normList(l.id, l)); S.lists = m; },
   [LS_SET]: raw => { const st = JSON.parse(raw || '{}'); SET.herhaal = typeof st.herhaal === 'number' ? st.herhaal : 14; SET.jarig = geldigJarig(st.jarig) ? st.jarig : ''; SET.backup = [7,14,30,0].includes(st.backup) ? st.backup : 14;
-    SET.opberg = [10,20,30,0].includes(st.opberg) ? st.opberg : 10; SET.controle = [30,90,0].includes(st.controle) ? st.controle : 30; },
+    SET.opberg = [10,20,30,0].includes(st.opberg) ? st.opberg : 10; SET.controle = [30,90,0].includes(st.controle) ? st.controle : 30;
+    SET.kleuren = geldigeKleuren(st.kleuren); pasKleurenToe(); },
   [LS_OPB]: raw => { const o = JSON.parse(raw || '{}'); OPB = o && typeof o === 'object' ? o : {}; },
   [LS_DAGEN]: raw => {
     // Per dag telt het hoogste aantal: een telling wordt nooit kleiner.
@@ -695,6 +738,7 @@ function zetTerug(data){
   if(data.instellingen && [7,14,30,0].includes(data.instellingen.backup)){ SET.backup = data.instellingen.backup; saveSettings(); }
   if(data.instellingen && [10,20,30,0].includes(data.instellingen.opberg)){ SET.opberg = data.instellingen.opberg; saveSettings(); }
   if(data.instellingen && [30,90,0].includes(data.instellingen.controle)){ SET.controle = data.instellingen.controle; saveSettings(); }
+  if(data.instellingen && data.instellingen.kleuren){ SET.kleuren = geldigeKleuren(data.instellingen.kleuren); saveSettings(); pasKleurenToe(); }
   if(data.dagen && typeof data.dagen === 'object'){ for(const [k, v] of Object.entries(data.dagen)) if(/^\d{4}-\d\d-\d\d$/.test(k)) DAGEN[k] = Math.max(DAGEN[k] || 0, +v || 0); saveDagen(); }
   if(+data.record > RECORD){ RECORD = +data.record; saveRecord(); }
   bijRecord();
@@ -1028,9 +1072,9 @@ function pipInfo(){
   if(!n){ m = 'nieuw'; t = act.length ? 'Zet een paar woorden in je lijst, dan gaan we oefenen!' : 'Er doet nu geen lijst mee. Zet een lijst aan, dan help ik je oefenen.'; }
   else if(last === Infinity){ m = 'nieuw'; t = dagPick(['Hoi, ik ben Pip! Zullen we samen beginnen?', 'Hoi! Ik ben Pip. Klaar voor je eerste ronde?']); }
   else if(last >= Math.max(7, SET.herhaal || 14)){ m = 'mist'; t = dagPick(['Ik mis je! Het is al ' + last + ' dagen geleden.', 'Hé, kom je weer oefenen? Je gebaren wachten op je.', 'Al ' + last + ' dagen niet geoefend… Vijf minuutjes samen?']); }
-  else if(klaar(c) / n >= 0.8 && !c.opfrissen && !c.lastig){ m = 'super'; t = todo ? dagPick(['Wauw, bijna alles is groen! Nog ' + todo + ' te gaan.', 'Wat ken jij al veel gebaren! Ik ben trots op je.']) : dagPick(['Alles is groen! Je bent een kanjer.', 'Alles groen! Kort herhalen houdt het zo.']); }
+  else if(klaar(c) / n >= 0.8 && !c.opfrissen && !c.lastig){ m = 'super'; t = todo ? dagPick(['Wauw, bijna alles is ' + kleurNaam('gekend') + '! Nog ' + todo + ' te gaan.', 'Wat ken jij al veel gebaren! Ik ben trots op je.']) : dagPick(['Alles is ' + kleurNaam('gekend') + '! Je bent een kanjer.', 'Alles ' + kleurNaam('gekend') + '! Kort herhalen houdt het zo.']); }
   else if(c.opfrissen >= Math.max(3, n * 0.25) || last >= 4){ m = 'twijfel'; t = c.opfrissen ? (c.opfrissen + ' ' + (c.opfrissen === 1 ? 'woord wordt' : 'woorden worden') + ' een beetje vergeten' + (fris ? ', vooral in "' + fris.name + '"' : '') + '. Even opfrissen?') : 'Het is al ' + last + ' dagen stil. Zullen we even oefenen?'; }
-  else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is groen.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
+  else { m = 'blij'; t = dagPick(['Goed bezig! Nog ' + todo + ' ' + (todo === 1 ? 'woord' : 'woorden') + ' en alles is ' + kleurNaam('gekend') + '.', 'Fijn dat je oefent! Zullen we er nog een paar doen?', 'Lekker bezig. Elke ronde maakt het makkelijker.']); }
   const st = streak();
   const nd = nu();
   // Net toegevoegde woorden (afgelopen week) die nog nooit geoefend zijn.
@@ -1156,15 +1200,34 @@ function pipCard(info){
 }
 function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
-    <div><p><b>Opfrissen na</b></p><p class="muted small">${SET.herhaal ? 'Een woord dat je kent, wordt oranje als je het ' + herhaalLabel(SET.herhaal) + ' niet hebt geoefend. Zo zie je wat je moet herhalen om alles groen te houden.' : 'Een woord dat je kent, blijft groen, ook als je het lang niet hebt geoefend.'}</p></div>
+    <div><p><b>Opfrissen na</b></p><p class="muted small">${SET.herhaal ? 'Een woord dat je kent, wordt ' + kn('opfrissen') + ' als je het ' + herhaalLabel(SET.herhaal) + ' niet hebt geoefend. Zo zie je wat je moet herhalen om alles ' + kn('gekend') + ' te houden.' : 'Een woord dat je kent, blijft ' + kn('gekend') + ', ook als je het lang niet hebt geoefend.'}</p></div>
     <div class="chips">${HERHAAL.map(([d, t]) => `<button class="chip" data-a="herhaal" data-v="${d}" aria-pressed="${SET.herhaal === d}">${t}</button>`).join('')}</div>
     <div><p><b>Opbergen</b></p><p class="muted small">Woorden die je echt kent, kun je opbergen. Dan komen ze niet meer langs bij het oefenen. ${SET.opberg ? 'Pip stelt het na een ronde voor als je een woord ' + SET.opberg + ' keer op rij wist.' : 'Pip stelt het niet zelf voor. Je kunt woorden wel opbergen in een lijst, met de knop Woorden opbergen.'}</p></div>
     <div class="chips">${OPBERG_KEUZE.map(([d, t]) => `<button class="chip" data-a="opberg-set" data-v="${d}" aria-pressed="${SET.opberg === d}">${t}</button>`).join('')}</div>
     <div><p><b>Opgeborgen woorden controleren</b></p><p class="muted small">${SET.controle ? (SET.controle === 30 ? 'Elke maand' : 'Elke 3 maanden') + ' vraagt Pip of je een paar opgeborgen woorden nog weet. Weet je er een niet, dan doet dat woord weer mee.' : 'Pip controleert je opgeborgen woorden niet. Op het beginscherm kun je ze bij Opgeborgen zelf controleren.'}</p></div>
     <div class="chips">${CONTROLE_KEUZE.map(([d, t]) => `<button class="chip" data-a="controle-set" data-v="${d}" aria-pressed="${SET.controle === d}">${t}</button>`).join('')}</div>
+    ${kleurenHtml()}
     <div><p><b>Verjaardag</b></p><p class="muted small">Op deze dag viert Pip je verjaardag met een feesthoedje. Niet verplicht.</p></div>
     ${jarigKeuze()}
     <p class="muted small">App bijgewerkt op ${esc(fmtDate(BIJGEWERKT + 'T12:00:00'))}</p></section>`;
+}
+// Kleuren kiezen per stand. Dezelfde kleur voor twee standen mag.
+function kleurenHtml(){
+  const c = {gekend:5, opfrissen:2, bijna:2, lastig:1, nieuw:1, opgeborgen:3};
+  return `<div id="kleuren"><p><b>Kleuren</b></p><p class="muted small">Kies voor elke stand een kleur. Die kleur zie je dan overal in de app.</p></div>
+    ${bar(c, 14)}
+    <div class="kleur-voorbeeld">${STANDEN.map(k => `<span class="tag t-${k}">${ST[k]}</span>`).join('')}</div>
+    ${STANDEN.map(k => `<div class="kleur-rij${S.kleurFocus === k ? ' focus' : ''}" data-kleurrij="${k}"><span class="kleur-naam"><i class="dot d-${k}"></i>${ST[k]} <span class="muted small" style="font-weight:400" data-kn="${k}">${kleurNaam(k)}</span></span>
+      <div class="kleuren" role="group" aria-label="Kleur voor ${ST[k]}">${KLEUREN.map(([naam, l, d]) => { const aan = kleurNaam(k) === naam; return `<button type="button" class="kleur" data-a="kleur" data-k="${k}" data-v="${naam}" aria-pressed="${aan}" aria-label="${naam}" title="${naam}" style="--sw:${l[0]};--sw-d:${d[0]}">${aan ? '✓' : ''}</button>`; }).join('')}</div></div>`).join('')}
+    <div class="row" data-kleur-standaard${Object.keys(SET.kleuren).length ? '' : ' hidden'}><button class="btn sm" data-a="kleur-standaard">Standaardkleuren terugzetten</button></div>`;
+}
+// Na het kiezen van een kleur: vinkjes en kleurnamen bijwerken zonder het hele scherm opnieuw op te bouwen
+// (een volledige render laat de pagina op de iPad naar boven springen). De kleuren zelf volgen via de CSS-variabelen.
+function kleurenBijwerken(){
+  pasKleurenToe();
+  $app.querySelectorAll('.kleur[data-k]').forEach(b => { const aan = kleurNaam(b.dataset.k) === b.dataset.v; b.setAttribute('aria-pressed', aan); b.textContent = aan ? '✓' : ''; });
+  $app.querySelectorAll('[data-kn]').forEach(el => { el.textContent = kleurNaam(el.dataset.kn); });
+  const st = $app.querySelector('[data-kleur-standaard]'); if(st) st.hidden = !Object.keys(SET.kleuren).length;
 }
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 function jarigKeuze(){
@@ -1179,7 +1242,7 @@ function listCard(l){
   if(!l.actief) tag = '<span class="tag t-nieuw">Doet niet mee</span>';
   else if(!l.words.length) tag = '<span class="tag t-nieuw">Leeg</span>';
   else if(lc.opfrissen) tag = `<span class="tag t-opfrissen">${lc.opfrissen} opfrissen</span>`;
-  else if(lc.gekend && klaar(lc) === l.words.length) tag = '<span class="tag t-gekend">Alles groen</span>';
+  else if(lc.gekend && klaar(lc) === l.words.length) tag = `<span class="tag t-gekend">Alles ${kn('gekend')}</span>`;
   else if(lc.lastig) tag = `<span class="tag t-lastig">${lc.lastig} lastig</span>`;
   const state = !l.actief ? ' paused' : (lc.opfrissen ? ' fris' : (l.words.length && klaar(lc) === l.words.length ? ' groen' : ''));
   return `<button class="card-btn${state}" data-a="open" data-drag="list" data-id="${esc(l.id)}"><div class="kaart-kop"><h3>${esc(l.name)}</h3>${tag}</div>
@@ -1236,7 +1299,7 @@ function viewHome(){
   h += `</header>` + (testDag() ? `<div class="note err"><span><b>Testmodus:</b> de app doet alsof het ${testDag()} is. Wat je hier opent, wordt in deze browser bewaard.</span></div>` : '') + msgHtml() + adventHtml();
   if(!lists.length){
     h += `<section class="panel empty"><div class="pip-fig">${pipSvg('nieuw')}</div><h2>Hoi, ik ben Pip!</h2>
-      <p class="muted" style="max-width:32em">Maak een lijst, zet er de woorden in die je wilt oefenen en begin. Ik houd bij hoe het gaat en help je om alles groen te houden.</p>
+      <p class="muted" style="max-width:32em">Maak een lijst, zet er de woorden in die je wilt oefenen en begin. Ik houd bij hoe het gaat en help je om alles ${kn('gekend')} te houden.</p>
       ${S.newList ? '' : '<div class="row" style="justify-content:center"><button class="btn primary" data-a="newlist">Nieuwe lijst</button><button class="btn" data-a="sample">Voorbeeldlijst toevoegen</button></div>'}
       <p class="muted small">Heb je al lijsten op een ander apparaat of in een back-up? <button class="btn ghost sm" data-a="restore-open" style="display:inline-flex;vertical-align:middle">Back-up terugzetten</button></p>
     </section>`;
@@ -1454,7 +1517,7 @@ function viewSetup(){
 const STATUS_UITLEG = {
   nieuw:'Woorden die je nog nooit hebt geoefend.',
   lastig:'Woorden die je de laatste keer niet wist.',
-  bijna:'Woorden die je al een of twee keer achter elkaar wist. Nog even volhouden, dan worden ze groen.',
+  bijna:'Woorden die je al een of twee keer achter elkaar wist. Nog even volhouden, dan worden ze {gekend}.',
   opfrissen:'Woorden die je kende, maar al een tijd niet hebt geoefend.',
   gekend:'Woorden die je 3 keer achter elkaar wist.',
   opgeborgen:'Woorden die je zo goed kent dat ze niet meer meedoen bij het oefenen.'
@@ -1465,8 +1528,8 @@ function viewStatus(){
   // Bij Ken ik tellen de opgeborgen woorden mee: die ken je ook. In de lijst hieronder staan alleen de woorden die nog meedoen.
   const opg = k === 'gekend' ? counts(activeLists().flatMap(l => l.words)).opgeborgen : 0;
   let h = `<div class="row"><button class="btn ghost" data-a="home">‹ Lijsten</button></div>
-    <header><p class="eyebrow">Overzicht</p><h1 class="row" style="gap:10px"><i class="dot d-${k}" style="width:16px;height:16px"></i>${ST[k]} <span class="muted" style="font-size:.7em">${n + opg}</span></h1>
-    <p class="muted">${STATUS_UITLEG[k]} Uit de lijsten die meedoen.</p>
+    <header><p class="eyebrow">Overzicht</p><div class="row between"><h1 class="row" style="gap:10px"><i class="dot d-${k}" style="width:16px;height:16px"></i>${ST[k]} <span class="muted" style="font-size:.7em">${n + opg}</span></h1><button class="btn ghost sm" data-a="kleur-ga" data-v="${k}"><i class="dot d-${k}"></i>Kleur aanpassen</button></div>
+    <p class="muted">${STATUS_UITLEG[k].replace('{gekend}', kn('gekend'))} Uit de lijsten die meedoen.</p>
     ${opg ? `<p class="muted">${opg === 1 ? '1 daarvan is opgeborgen.' : opg + ' daarvan zijn opgeborgen.'}${n ? ' De andere ' + n + ' staan hieronder.' : ''}</p>
     <div class="row"><button class="btn sm" data-a="status" data-v="opgeborgen"><i class="dot d-opgeborgen"></i>Bekijk de opgeborgen woorden ›</button></div>` : ''}</header>`;
   if(!n && opg) return h;
@@ -1776,6 +1839,19 @@ $app.addEventListener('click', e => {
     }
     case 'controle-later': OPB.gecontroleerd = dkey(nu().getTime()); saveOpb(); break;
     case 'opberg-set': SET.opberg = +v; saveSettings(); break;
+    case 'kleur': {
+      const k = b.dataset.k; if(!STANDEN.includes(k) || !KLEUREN.some(x => x[0] === v)) break;
+      if(v === STANDAARD_KLEUR[k]) delete SET.kleuren[k]; else SET.kleuren[k] = v;
+      saveSettings(); kleurenBijwerken(); return;
+    }
+    case 'kleur-standaard': SET.kleuren = {}; saveSettings(); kleurenBijwerken(); return;
+    case 'kleur-ga': {   // vanuit een overzicht naar de kleuren bij Instellingen, met die stand gemarkeerd
+      S.view = 'home'; S.orden = false; S.newList = false; S.kleurFocus = v; render();
+      const rij = $app.querySelector('[data-kleurrij="' + v + '"]');
+      if(rij) rij.scrollIntoView({block:'center'});
+      setTimeout(() => { S.kleurFocus = null; const r = $app.querySelector('.kleur-rij.focus'); if(r) r.classList.remove('focus'); }, 2000);
+      return;
+    }
     case 'controle-set': SET.controle = +v; saveSettings(); break;
     case 'opb-w': {   // alleen het vinkje en de knop bijwerken, zodat het scherm niet verspringt
       const o = S.quiz && S.quiz.opb; if(!o || !o.items) break;

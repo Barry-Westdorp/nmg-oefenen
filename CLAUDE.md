@@ -56,7 +56,7 @@ Alles wat met "vandaag" rekent, gebruikt `nu()`. Gebruik nooit `Date.now()` of `
 | `nmg-oefenen-groepen` | eigen groepen van lijsten |
 | `nmg-oefenen-dagen` | aantal geoefende kaarten per dag (voor de reeks), ouder dan 400 dagen wordt opgeruimd |
 | `nmg-oefenen-record` | `{best}`: langste reeks ooit, wordt nooit kleiner |
-| `nmg-oefenen-instellingen` | `SET`: opfristermijn, verjaardag, back-upherinnering |
+| `nmg-oefenen-instellingen` | `SET`: opfristermijn, verjaardag, back-upherinnering, opbergen, controle, kleuren |
 | `nmg-oefenen-advent` | geopende luikjes per jaar |
 | `nmg-oefenen-herstelpunten` | automatische kopieën (max. 10) |
 | `nmg-oefenen-laatste-backup` | tijdstip laatste back-upbestand |
@@ -124,6 +124,7 @@ Nieuwe opslagsleutel? Voeg een lezer toe aan `LEZERS`, laat de save-functie `gez
 ## Uiterlijk en gevoel
 
 - CSS-variabelen bovenin (`--accent` paars `#4A3ECF`, `--hand` oranje, `--good`, `--fris`, `--bijna` blauw, enz.; de statuskleuren moeten duidelijk van elkaar verschillen), met een eigen set voor donkere modus. Lettertypes: `--f-display` (rond), `--f-body` (systeem). Nieuwe stijlen onderaan toevoegen en bestaande kleuren hergebruiken.
+- **Statuskleuren kiest ze zelf** (Instellingen > Kleuren, `kleurenHtml`): `KLEUREN` (15 kleuren, elk met licht/donker en een zachte en tekstvariant), `SET.kleuren` (alleen afwijkingen van `STANDAARD_KLEUR`, gaat mee in de back-up). `pasKleurenToe()` zet `--st-<stand>`, `--st-<stand>-soft` en `--st-<stand>-ink`; gebruik die voor alles wat een stand aanduidt (bolletjes, labels, balken, kaartranden), niet `--good`/`--fris`. Dezelfde kleur voor twee standen mag. Teksten die een kleur noemen ("Alles groen", "wordt oranje") gebruiken `kleurNaam(k)` of `kn(k)`. Een kleur kiezen werkt alleen vinkjes en namen bij (`kleurenBijwerken`), geen `render()`. Weet ik/Weet ik niet blijven bewust groen en rood. Elk overzicht heeft een knop "Kleur aanpassen" (`kleur-ga`).
 - Knoppen: `.btn` (`.primary`, `.ghost`, `.sm`, `.big`), keuzes als `.chip` met `aria-pressed`. Eén duidelijke hoofdknop per scherm.
 - **Beweging** (naar de apple-design-principes, sectie "Gevoel" onderaan de CSS):
   - knoppen reageren al bij aanraken (`:active`, schaal 0.96; hiervoor is de lege `touchstart`-listener nodig op iOS);
