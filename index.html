@@ -339,7 +339,12 @@ button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
 .kleur{width:34px; height:34px; border-radius:50%; border:2px solid var(--surface); box-shadow:0 0 0 1px var(--line); background:var(--sw); cursor:pointer; padding:0; display:grid; place-items:center; color:#fff; font-weight:800; font-size:1rem}
 .kleur[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
 @media (prefers-color-scheme: dark){ .kleur{background:var(--sw-d); color:#13122A} }
-.kleur-voorbeeld{display:flex; flex-wrap:wrap; gap:6px}
+.kleur-voorbeeld{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.kleur-blok summary{display:flex; gap:10px; align-items:flex-start; cursor:pointer; list-style:none; padding:8px 0}
+.kleur-blok summary::-webkit-details-marker{display:none}
+.kleur-blok .chev{display:inline-block; transition:transform .2s; font-weight:800; color:var(--muted); width:14px; margin-top:1px}
+.kleur-blok[open] .chev{transform:rotate(90deg)}
+.kleur-inhoud{display:flex; flex-direction:column; gap:12px; padding-top:4px}
 @media (max-width:560px){ .kleuren{gap:6px} .kleur{width:30px; height:30px; font-size:.9rem} }
 </style>
 </head>
@@ -1214,12 +1219,13 @@ function settingsPanel(){
 // Kleuren kiezen per stand. Dezelfde kleur voor twee standen mag.
 function kleurenHtml(){
   const c = {gekend:5, opfrissen:2, bijna:2, lastig:1, nieuw:1, opgeborgen:3};
-  return `<div id="kleuren"><p><b>Kleuren</b></p><p class="muted small">Kies voor elke stand een kleur. Die kleur zie je dan overal in de app.</p></div>
+  // Ingeklapt (een <details>, zodat openen geen render nodig heeft): alleen de zes labels in hun kleur.
+  return `<details class="kleur-blok" id="kleuren"${S.kleurenOpen ? ' open' : ''}><summary><span class="chev" aria-hidden="true">›</span><span><b>Kleuren</b><span class="kleur-voorbeeld">${STANDEN.map(k => `<span class="tag t-${k}">${ST[k]}</span>`).join('')}</span></span></summary>
+    <div class="kleur-inhoud"><p class="muted small" style="margin:0">Kies voor elke stand een kleur. Die kleur zie je dan overal in de app.</p>
     ${bar(c, 14)}
-    <div class="kleur-voorbeeld">${STANDEN.map(k => `<span class="tag t-${k}">${ST[k]}</span>`).join('')}</div>
     ${STANDEN.map(k => `<div class="kleur-rij${S.kleurFocus === k ? ' focus' : ''}" data-kleurrij="${k}"><span class="kleur-naam"><i class="dot d-${k}"></i>${ST[k]} <span class="muted small" style="font-weight:400" data-kn="${k}">${kleurNaam(k)}</span></span>
       <div class="kleuren" role="group" aria-label="Kleur voor ${ST[k]}">${KLEUREN.map(([naam, l, d]) => { const aan = kleurNaam(k) === naam; return `<button type="button" class="kleur" data-a="kleur" data-k="${k}" data-v="${naam}" aria-pressed="${aan}" aria-label="${naam}" title="${naam}" style="--sw:${l[0]};--sw-d:${d[0]}">${aan ? '✓' : ''}</button>`; }).join('')}</div></div>`).join('')}
-    <div class="row" data-kleur-standaard${Object.keys(SET.kleuren).length ? '' : ' hidden'}><button class="btn sm" data-a="kleur-standaard">Standaardkleuren terugzetten</button></div>`;
+    <div class="row" data-kleur-standaard${Object.keys(SET.kleuren).length ? '' : ' hidden'}><button class="btn sm" data-a="kleur-standaard">Standaardkleuren terugzetten</button></div></div></details>`;
 }
 // Na het kiezen van een kleur: vinkjes en kleurnamen bijwerken zonder het hele scherm opnieuw op te bouwen
 // (een volledige render laat de pagina op de iPad naar boven springen). De kleuren zelf volgen via de CSS-variabelen.
@@ -1774,6 +1780,8 @@ function addWords(l, items){
   return {added, skipped, elders};
 }
 
+// Kleuren in- of uitgeklapt: onthouden, zodat het na een render zo blijft.
+$app.addEventListener('toggle', e => { if(e.target.id === 'kleuren') S.kleurenOpen = e.target.open; }, true);
 $app.addEventListener('click', e => {
   if(Date.now() - geenKlik < 600){ e.preventDefault(); return; }  // net gesleept: geen klik
   const b = e.target.closest('[data-a]'); if(!b || !$app.contains(b)) return;
@@ -1846,7 +1854,7 @@ $app.addEventListener('click', e => {
     }
     case 'kleur-standaard': SET.kleuren = {}; saveSettings(); kleurenBijwerken(); return;
     case 'kleur-ga': {   // vanuit een overzicht naar de kleuren bij Instellingen, met die stand gemarkeerd
-      S.view = 'home'; S.orden = false; S.newList = false; S.kleurFocus = v; render();
+      S.view = 'home'; S.orden = false; S.newList = false; S.kleurFocus = v; S.kleurenOpen = true; render();
       const rij = $app.querySelector('[data-kleurrij="' + v + '"]');
       if(rij) rij.scrollIntoView({block:'center'});
       setTimeout(() => { S.kleurFocus = null; const r = $app.querySelector('.kleur-rij.focus'); if(r) r.classList.remove('focus'); }, 2000);
