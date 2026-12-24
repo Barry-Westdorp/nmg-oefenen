@@ -346,6 +346,8 @@ button.word.kiesbaar[aria-pressed="true"]{background:var(--accent-soft)}
 .kleur-blok[open] .chev{transform:rotate(90deg)}
 .kleur-inhoud{display:flex; flex-direction:column; gap:12px; padding-top:4px}
 @media (max-width:560px){ .kleuren{gap:6px} .kleur{width:30px; height:30px; font-size:.9rem} }
+.instel-kop{margin:8px 0 -4px; padding-top:12px; border-top:1px solid var(--line)}
+.instel-kop:first-of-type{border-top:0; padding-top:0; margin-top:0}
 </style>
 </head>
 <body>
@@ -1205,15 +1207,17 @@ function pipCard(info){
 }
 function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
+    <p class="eyebrow instel-kop">Oefenen</p>
     <div><p><b>Opfrissen na</b></p><p class="muted small">${SET.herhaal ? 'Een woord dat je kent, wordt ' + kn('opfrissen') + ' als je het ' + herhaalLabel(SET.herhaal) + ' niet hebt geoefend. Zo zie je wat je moet herhalen om alles ' + kn('gekend') + ' te houden.' : 'Een woord dat je kent, blijft ' + kn('gekend') + ', ook als je het lang niet hebt geoefend.'}</p></div>
     <div class="chips">${HERHAAL.map(([d, t]) => `<button class="chip" data-a="herhaal" data-v="${d}" aria-pressed="${SET.herhaal === d}">${t}</button>`).join('')}</div>
     <div><p><b>Opbergen</b></p><p class="muted small">Woorden die je echt kent, kun je opbergen. Dan komen ze niet meer langs bij het oefenen. ${SET.opberg ? 'Pip stelt het na een ronde voor als je een woord ' + SET.opberg + ' keer op rij wist.' : 'Pip stelt het niet zelf voor. Je kunt woorden wel opbergen in een lijst, met de knop Woorden opbergen.'}</p></div>
     <div class="chips">${OPBERG_KEUZE.map(([d, t]) => `<button class="chip" data-a="opberg-set" data-v="${d}" aria-pressed="${SET.opberg === d}">${t}</button>`).join('')}</div>
     <div><p><b>Opgeborgen woorden controleren</b></p><p class="muted small">${SET.controle ? (SET.controle === 30 ? 'Elke maand' : 'Elke 3 maanden') + ' vraagt Pip of je een paar opgeborgen woorden nog weet. Weet je er een niet, dan doet dat woord weer mee.' : 'Pip controleert je opgeborgen woorden niet. Op het beginscherm kun je ze bij Opgeborgen zelf controleren.'}</p></div>
     <div class="chips">${CONTROLE_KEUZE.map(([d, t]) => `<button class="chip" data-a="controle-set" data-v="${d}" aria-pressed="${SET.controle === d}">${t}</button>`).join('')}</div>
-    ${kleurenHtml()}
+    <p class="eyebrow instel-kop">Persoonlijk</p>
     <div><p><b>Verjaardag</b></p><p class="muted small">Op deze dag viert Pip je verjaardag met een feesthoedje. Niet verplicht.</p></div>
     ${jarigKeuze()}
+    ${kleurenHtml()}
     <p class="muted small">App bijgewerkt op ${esc(fmtDate(BIJGEWERKT + 'T12:00:00'))}</p></section>`;
 }
 // Kleuren kiezen per stand. Dezelfde kleur voor twee standen mag.
