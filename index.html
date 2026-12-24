@@ -341,7 +341,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-23';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-24';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -354,7 +354,7 @@ const DAY = 86400000;
 const SET = {herhaal:14, jarig:'', backup:14, opberg:10, controle:30};   // jarig: 'mm-dd' of leeg; backup: om de hoeveel dagen Pip aan een back-up herinnert (0 = nooit)
 // Opbergen: woorden die ze echt kent, doen niet meer mee bij het oefenen (w.op = tijdstip van opbergen).
 // opberg: na hoeveel keer op rij goed Pip voorstelt om op te bergen (0 = nooit); controle: om de hoeveel dagen Pip opgeborgen woorden controleert (0 = nooit).
-const OPBERG_KEUZE = [[5,'5 keer goed'],[10,'10 keer goed'],[20,'20 keer goed'],[0,'Nooit']];
+const OPBERG_KEUZE = [[10,'10 keer goed'],[20,'20 keer goed'],[30,'30 keer goed'],[0,'Nooit']];
 const CONTROLE_KEUZE = [[30,'Elke maand'],[90,'Elke 3 maanden'],[0,'Nooit']];
 const OPBERG_MAX = 20, CONTROLE_N = 10, NIET_VRAGEN = 30;   // hooguit 20 voorstellen; 10 per controle; uitgevinkt: 30 dagen niet vragen
 const LS_OPB = 'nmg-oefenen-opbergen';   // {gevraagd:'jjjj-mm-dd', gecontroleerd:'jjjj-mm-dd'}, niet in de back-up
@@ -579,7 +579,7 @@ const gezien = {};
 const LEZERS = {
   [LS]: raw => { const m = new Map(); if(raw) for(const l of JSON.parse(raw)) if(l && l.id) m.set(String(l.id), normList(l.id, l)); S.lists = m; },
   [LS_SET]: raw => { const st = JSON.parse(raw || '{}'); SET.herhaal = typeof st.herhaal === 'number' ? st.herhaal : 14; SET.jarig = geldigJarig(st.jarig) ? st.jarig : ''; SET.backup = [7,14,30,0].includes(st.backup) ? st.backup : 14;
-    SET.opberg = [5,10,20,0].includes(st.opberg) ? st.opberg : 10; SET.controle = [30,90,0].includes(st.controle) ? st.controle : 30; },
+    SET.opberg = [10,20,30,0].includes(st.opberg) ? st.opberg : 10; SET.controle = [30,90,0].includes(st.controle) ? st.controle : 30; },
   [LS_OPB]: raw => { const o = JSON.parse(raw || '{}'); OPB = o && typeof o === 'object' ? o : {}; },
   [LS_DAGEN]: raw => {
     // Per dag telt het hoogste aantal: een telling wordt nooit kleiner.
@@ -691,7 +691,7 @@ function zetTerug(data){
   if(data.instellingen && typeof data.instellingen.herhaal === 'number'){ SET.herhaal = data.instellingen.herhaal; saveSettings(); }
   if(data.instellingen && geldigJarig(data.instellingen.jarig)){ SET.jarig = data.instellingen.jarig; saveSettings(); }
   if(data.instellingen && [7,14,30,0].includes(data.instellingen.backup)){ SET.backup = data.instellingen.backup; saveSettings(); }
-  if(data.instellingen && [5,10,20,0].includes(data.instellingen.opberg)){ SET.opberg = data.instellingen.opberg; saveSettings(); }
+  if(data.instellingen && [10,20,30,0].includes(data.instellingen.opberg)){ SET.opberg = data.instellingen.opberg; saveSettings(); }
   if(data.instellingen && [30,90,0].includes(data.instellingen.controle)){ SET.controle = data.instellingen.controle; saveSettings(); }
   if(data.dagen && typeof data.dagen === 'object'){ for(const [k, v] of Object.entries(data.dagen)) if(/^\d{4}-\d\d-\d\d$/.test(k)) DAGEN[k] = Math.max(DAGEN[k] || 0, +v || 0); saveDagen(); }
   if(+data.record > RECORD){ RECORD = +data.record; saveRecord(); }
@@ -844,7 +844,7 @@ function backupPanel(hasLists){
   return `<section class="panel"><h2>Back-up</h2>
     <p class="muted small">Je lijsten staan alleen op dit apparaat. Maak af en toe een back-up en bewaar die op een veilige plek buiten dit apparaat, bijvoorbeeld in je cloudopslag. De app bewaart daarnaast zelf elke dag een herstelpunt.${hasLists ? (lb ? ' Laatste back-up: ' + esc(fmtDate(lb)) + '.' : ' Je hebt nog geen back-up gemaakt.') : ''}</p>
     <div class="row">${hasLists ? `<button class="btn${nodig ? ' primary' : ''}" data-a="backup">Back-up maken</button>` : ''}<button class="btn${hasLists ? ' ghost' : ''}" data-a="restore-open">Terugzetten…</button></div>
-    ${hasLists ? `<div><p><b>Pip herinnert je aan een back-up</b></p><p class="muted small">Na het oefenen vraagt Pip of je een back-up wilt maken, maar alleen als er sinds de vorige iets is veranderd. Heb je veel nieuwe woorden toegevoegd, dan vraagt Pip het eerder.</p></div>
+    ${hasLists ? `<div><p><b>Pip herinnert je aan een back-up</b></p><p class="muted small">${SET.backup ? ({7:'Elke week', 14:'Elke 2 weken', 30:'Elke maand'}[SET.backup]) + ' vraagt Pip na het oefenen of je een back-up wilt maken, maar alleen als er sinds de vorige iets is veranderd. Heb je veel nieuwe woorden toegevoegd, dan vraagt Pip het eerder.' : 'Pip vraagt niet om een back-up. Denk er zelf aan om er af en toe een te maken.'}</p></div>
     <div class="chips">${BACKUP_KEUZE.map(([d, t]) => `<button class="chip" data-a="backup-int" data-v="${d}" aria-pressed="${SET.backup === d}">${t}</button>`).join('')}</div>` : ''}</section>`;
 }
 function puntRij(kind, id, titel, sub, data, licht){
@@ -1154,11 +1154,11 @@ function pipCard(info){
 }
 function settingsPanel(){
   return `<section class="panel"><h2>Instellingen</h2>
-    <div><p><b>Opfrissen na</b></p><p class="muted small">Een woord dat je kent, wordt oranje als je het zo lang niet hebt geoefend. Zo zie je wat je moet herhalen om alles groen te houden.</p></div>
+    <div><p><b>Opfrissen na</b></p><p class="muted small">${SET.herhaal ? 'Een woord dat je kent, wordt oranje als je het ' + herhaalLabel(SET.herhaal) + ' niet hebt geoefend. Zo zie je wat je moet herhalen om alles groen te houden.' : 'Een woord dat je kent, blijft groen, ook als je het lang niet hebt geoefend.'}</p></div>
     <div class="chips">${HERHAAL.map(([d, t]) => `<button class="chip" data-a="herhaal" data-v="${d}" aria-pressed="${SET.herhaal === d}">${t}</button>`).join('')}</div>
-    <div><p><b>Opbergen</b></p><p class="muted small">Woorden die je echt kent, kun je opbergen. Dan komen ze niet meer langs bij het oefenen. Pip stelt het na een ronde voor als je een woord zo vaak op rij wist.</p></div>
+    <div><p><b>Opbergen</b></p><p class="muted small">Woorden die je echt kent, kun je opbergen. Dan komen ze niet meer langs bij het oefenen. ${SET.opberg ? 'Pip stelt het na een ronde voor als je een woord ' + SET.opberg + ' keer op rij wist.' : 'Pip stelt het niet zelf voor. Je kunt woorden wel opbergen in een lijst, met de knop Woorden opbergen.'}</p></div>
     <div class="chips">${OPBERG_KEUZE.map(([d, t]) => `<button class="chip" data-a="opberg-set" data-v="${d}" aria-pressed="${SET.opberg === d}">${t}</button>`).join('')}</div>
-    <div><p><b>Opgeborgen woorden controleren</b></p><p class="muted small">Pip vraagt af en toe of je een paar opgeborgen woorden nog weet. Weet je er een niet, dan doet dat woord weer mee.</p></div>
+    <div><p><b>Opgeborgen woorden controleren</b></p><p class="muted small">${SET.controle ? (SET.controle === 30 ? 'Elke maand' : 'Elke 3 maanden') + ' vraagt Pip of je een paar opgeborgen woorden nog weet. Weet je er een niet, dan doet dat woord weer mee.' : 'Pip controleert je opgeborgen woorden niet. Op het beginscherm kun je ze bij Opgeborgen zelf controleren.'}</p></div>
     <div class="chips">${CONTROLE_KEUZE.map(([d, t]) => `<button class="chip" data-a="controle-set" data-v="${d}" aria-pressed="${SET.controle === d}">${t}</button>`).join('')}</div>
     <div><p><b>Verjaardag</b></p><p class="muted small">Op deze dag viert Pip je verjaardag met een feesthoedje. Niet verplicht.</p></div>
     ${jarigKeuze()}
