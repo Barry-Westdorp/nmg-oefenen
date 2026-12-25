@@ -1100,8 +1100,9 @@ function pipInfo(){
     : null;
   if(feestTekst){
     if(m !== 'mist' && f !== 'pasen') m = 'super';
-    t = feestTekst;
-    return {m, t, c, n, todo, mee, act, nieuw, controle:[]};
+    // Ook op een feestdag noemt Pip de nieuwe woorden, met het cadeautje erbij.
+    t = feestTekst + (nieuw.length ? (nieuw.length === 1 ? ' Er staat 1 nieuw woord klaar.' : ' Er staan ' + nieuw.length + ' nieuwe woorden klaar.') : '');
+    return {m, t, c, n, todo, mee, act, nieuw, controle:[], doos:nieuw.length ? 'cadeau' : false};
   }
   if(f === 'zomer' && m === 'blij') t = dagPick([t, t, 'Lekker weer om even te oefenen. Zonnebril op en gaan!']);
   if(n && !st.n && RECORD >= 3 && m !== 'mist') t = 'Je reeks is even gestopt, geeft niks.' + ' Je record van ' + RECORD + ' dagen blijft staan. Zullen we een nieuwe reeks beginnen?';
