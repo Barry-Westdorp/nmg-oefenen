@@ -360,7 +360,7 @@ const $app = document.getElementById('app');
 const $file = document.getElementById('backup-file');
 const LS = 'nmg-oefenen-v1';
 const LS_BACKUP = 'nmg-oefenen-laatste-backup';
-const BIJGEWERKT = '2026-12-24';  // datum van de laatste wijziging aan de app
+const BIJGEWERKT = '2026-12-25';  // datum van de laatste wijziging aan de app
 const LS_HP = 'nmg-oefenen-herstelpunten';
 const HP_MAX = 10;
 const LS_SET = 'nmg-oefenen-instellingen';
@@ -1091,6 +1091,9 @@ function pipInfo(){
   const feestTekst = (nd.getMonth() === 11 && nd.getDate() === 31) ? 'Fijne oudejaarsavond! Op naar een nieuw jaar vol gebaren.'
     : (nd.getMonth() === 0 && nd.getDate() === 1) ? 'Gelukkig nieuwjaar! Op naar nog meer gebaren.'
     : f === 'jarig' ? 'Gefeliciteerd met je verjaardag! Vandaag mag je van mij ook een taartje.'
+    : (nd.getMonth() === 11 && nd.getDate() === 24) ? 'Fijne kerstavond! Gezellig samen, met handen en hart.'
+    : (nd.getMonth() === 11 && (nd.getDate() === 25 || nd.getDate() === 26)) ? 'Vrolijk kerstfeest! Fijn dat je ook vandaag even langskomt.'
+    : (nd.getMonth() === 11 && nd.getDate() === 5) ? 'Fijne pakjesavond! Ik hoop dat er iets moois in je schoen zit.'
     : f === 'koning' ? 'Fijne Koningsdag! Oranje boven, gebaren erbij.'
     : f === 'gebaren' ? 'Vandaag vieren we gebarentaal over de hele wereld! Applaus voor jou.'
     : f === 'pasen' ? (nd < p ? 'Bijna Pasen! Jij zoekt straks de eieren, ik zoek de gebaren.' : 'Vrolijk Pasen! Jij zoekt de eieren, ik zoek de gebaren.')
